@@ -88,6 +88,7 @@ export function App() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
+        setIsAuthModalOpen(false);
         setUserProfile({
           id: session.user.id,
           email: session.user.email,
@@ -231,7 +232,6 @@ export function App() {
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
-        onSuccess={() => setIsAuthModalOpen(false)}
       />
 
       <SupabaseModal

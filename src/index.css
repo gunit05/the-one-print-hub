@@ -920,3 +920,39 @@ body {
 .download-section { padding-block: 1.5rem; border-block: 1px solid #e2ebe9; }
 .app-install-only { display: flex; align-items: center; justify-content: center; }
 .app-install-button { min-width: 220px; border-radius: 8px; }
+
+.auth-dialog {
+  position: relative;
+  width: min(100%, 420px);
+  padding: 26px;
+  color: #1b2b2d;
+  background: #fff;
+  border: 1px solid #dbe7e4;
+  border-radius: 14px;
+  box-shadow: 0 28px 80px rgba(19, 51, 50, 0.2);
+}
+.auth-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid #e4ecea; }
+.auth-brandmark { display: grid; width: 44px; height: 44px; place-items: center; background: #e6f3f0; border: 1px solid #cce4df; border-radius: 10px; }
+.auth-title { color: #1b2b2d; font: 700 1.15rem 'Space Grotesk', sans-serif; }
+.auth-subtitle { margin-top: 3px; color: #6b7b7d; font-size: 0.8rem; }
+.auth-close { display: grid; width: 34px; height: 34px; place-items: center; color: #657679; background: #f5f8f7; border: 1px solid #e0e9e7; border-radius: 8px; cursor: pointer; transition: background 150ms ease, color 150ms ease; }
+.auth-close:hover { color: #1b2b2d; background: #eaf2f0; }
+.auth-methods { display: flex; flex-direction: column; gap: 12px; margin-top: 22px; }
+.auth-google-button { display: flex; width: 100%; height: 46px; align-items: center; justify-content: center; gap: 10px; color: #253638; background: #fff; border: 1px solid #d6e2e0; border-radius: 8px; box-shadow: 0 2px 5px rgba(20,50,50,0.04); }
+.auth-google-button:hover { background: #f7faf9; border-color: #a9c9c3; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; color: #899799; font: 600 0.64rem 'JetBrains Mono', monospace; text-transform: uppercase; }
+.auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: #e4ecea; content: ''; }
+.auth-label { color: #405456; font-size: 0.8rem; font-weight: 600; }
+.auth-email-input { height: 44px; padding-right: 40px; color: #1b2b2d; background: #fbfdfc; border-color: #d6e2e0; border-radius: 8px; }
+.auth-email-input:focus { border-color: #50a99e; box-shadow: 0 0 0 3px rgba(8,127,118,0.1); }
+.auth-submit-button { width: 100%; height: 44px; margin-top: 4px; border-radius: 8px; }
+.auth-message { display: flex; align-items: flex-start; gap: 9px; margin-top: 16px; padding: 11px 12px; border: 1px solid; border-radius: 8px; font-size: 0.78rem; line-height: 1.45; }
+.auth-message-success { color: #086b60; background: #eaf5f3; border-color: #c8e4df; }
+.auth-message-error { color: #a84332; background: #fff0eb; border-color: #f0c6ba; }
+.auth-footnote { margin-top: 20px; padding-top: 15px; border-top: 1px solid #e8efee; text-align: center; }
+.auth-footnote p { display: inline-flex; align-items: center; gap: 7px; color: #718184; font-size: 0.72rem; }
+.auth-footnote svg { color: #c45c45; }
+
+@media (max-width: 480px) {
+  .auth-dialog { padding: 21px; border-radius: 12px; }
+}
