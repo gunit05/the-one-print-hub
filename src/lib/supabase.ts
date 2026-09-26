@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { SiteSettings, Category, Product, InquiryFormData } from '../types';
+import { SiteSettings, Category, Product, InquiryFormData, AdminInquiry, InquiryStatus } from '../types';
 import { DEFAULT_SITE_SETTINGS, DEFAULT_CATEGORIES, DEFAULT_PRODUCTS } from './defaultData';
 
 const SUPABASE_URL =
@@ -132,4 +132,26 @@ export async function submitInquiry(data: InquiryFormData): Promise<{ success: b
     const message = err instanceof Error ? err.message : 'Unknown error';
     return { success: false, message: `Could not submit your inquiry: ${message}` };
   }
+}
+
+export async function fetchAdminInquiries(): Promise<AdminInquiry[]> {
+  const { data, error } = await supabase
+    .from('inquiries')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) throw new Error(error.message);
+  return (data || []) as AdminInquiry[];
+}
+
+export async function updateInquiryStatus(id: string, status: InquiryStatus): Promise<void> {
+  const { data, error } = await supabase
+    .from('inquiries')
+    .update({ status })
+    .eq('id', id)
+    .select('id')
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('Inquiry not found or admin access is required.');
 }

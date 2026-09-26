@@ -49,6 +49,14 @@ export interface InquiryFormData {
   user_email?: string;
 }
 
+export type InquiryStatus = 'pending' | 'contacted' | 'completed' | 'cancelled';
+
+export interface AdminInquiry extends InquiryFormData {
+  id: string;
+  status: InquiryStatus;
+  created_at: string;
+}
+
 export interface UserProfile {
   id: string;
   email?: string;
