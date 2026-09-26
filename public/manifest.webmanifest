@@ -1,0 +1,36 @@
+{
+  "name": "The One Print Hub | 3D Printing Lab",
+  "short_name": "TheOnePrint",
+  "description": "Production Ready 3D Printing Solutions, Custom Prototypes & Functional Design",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f7f6",
+  "theme_color": "#087f76",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "shopping", "utilities", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Custom Order",
+      "url": "/#custom-quote",
+      "description": "Request custom 3D printing quotation"
+    },
+    {
+      "name": "Product Catalog",
+      "url": "/#catalog",
+      "description": "Explore 3D prints & categories"
+    },
+    {
+      "name": "3D Viewer",
+      "url": "/#3d-experience",
+      "description": "Interactive 3D model inspector"
+    }
+  ]
+}

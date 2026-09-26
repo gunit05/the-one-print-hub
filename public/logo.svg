@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="monoGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1c1c1c"/>
+      <stop offset="100%" stop-color="#080808"/>
+    </radialGradient>
+    <linearGradient id="silverChrome" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color="#a1a1aa"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <linearGradient id="whiteGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#808080"/>
+    </linearGradient>
+    <filter id="subtleGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- Dark Base -->
+  <rect width="512" height="512" rx="128" fill="url(#monoGrad)"/>
+
+  <!-- Outer Circular Precision Border -->
+  <circle cx="256" cy="256" r="232" fill="none" stroke="#262626" stroke-width="4"/>
+  <circle cx="256" cy="256" r="218" fill="none" stroke="url(#silverChrome)" stroke-width="2.5" stroke-dasharray="8 6" opacity="0.8"/>
+  <circle cx="256" cy="256" r="198" fill="#0d0d0d" stroke="#333333" stroke-width="2"/>
+
+  <!-- Brand Typography -->
+  <!-- Top Arc Text: THE _ ONE -->
+  <path id="textArcTop" d="M 96,256 A 160,160 0 0,1 416,256" fill="none"/>
+  <text font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="900" font-size="28" fill="#FFFFFF" letter-spacing="8" text-anchor="middle">
+    <textPath href="#textArcTop" startOffset="50%" text-anchor="middle">
+      THE _ ONE
+    </textPath>
+  </text>
+
+  <!-- Bottom Arc Text: PRINT HUB -->
+  <path id="textArcBottom" d="M 96,256 A 160,160 0 0,0 416,256" fill="none"/>
+  <text font-family="'Inter', system-ui, -apple-system, sans-serif" font-weight="800" font-size="22" fill="#E4E4E7" letter-spacing="7" text-anchor="middle">
+    <textPath href="#textArcBottom" startOffset="50%" text-anchor="middle">
+      PRINT HUB
+    </textPath>
+  </text>
+
+  <!-- Center 3D Printer Graphic -->
+  <g transform="translate(156, 175)" filter="url(#subtleGlow)">
+    <!-- Base Plate / Heatbed with 3D isometric bevel -->
+    <path d="M 15 130 L 185 130 L 160 150 L 40 150 Z" fill="#1e1e1e" stroke="#ffffff" stroke-width="2"/>
+    <line x1="30" y1="135" x2="170" y2="135" stroke="#52525b" stroke-width="1.5"/>
+
+    <!-- Dual Z-Axis Stepper Columns -->
+    <rect x="25" y="15" width="12" height="115" rx="2" fill="#141414" stroke="#71717a" stroke-width="1.8"/>
+    <rect x="163" y="15" width="12" height="115" rx="2" fill="#141414" stroke="#71717a" stroke-width="1.8"/>
+
+    <!-- Top Gantry Bar -->
+    <rect x="15" y="10" width="170" height="12" rx="2" fill="#262626" stroke="#ffffff" stroke-width="1.8"/>
+
+    <!-- X-Axis Linear Rail -->
+    <rect x="20" y="65" width="160" height="8" rx="2" fill="#2d2d2d" stroke="#a1a1aa" stroke-width="1.2"/>
+
+    <!-- Toolhead Carriage -->
+    <rect x="85" y="52" width="30" height="26" rx="4" fill="#0f0f0f" stroke="#ffffff" stroke-width="2"/>
+    <!-- Extrusion Nozzle -->
+    <polygon points="95,78 105,78 100,88" fill="#ffffff"/>
+
+    <!-- Printed 3D Wireframe Geometry on Bed -->
+    <polygon points="100,98 80,126 120,126" fill="rgba(255,255,255,0.12)" stroke="#ffffff" stroke-width="2"/>
+    <line x1="100" y1="98" x2="100" y2="126" stroke="#a1a1aa" stroke-width="1.5"/>
+
+    <!-- Laser Layer Extrusion Line -->
+    <line x1="100" y1="88" x2="100" y2="98" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Precision Dots -->
+  <circle cx="115" cy="256" r="3.5" fill="#ffffff"/>
+  <circle cx="397" cy="256" r="3.5" fill="#ffffff"/>
+</svg>
