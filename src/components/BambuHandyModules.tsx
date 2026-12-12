@@ -1467,16 +1467,6 @@ export const RealPrinterConnectModal: React.FC<RealPrinterConnectModalProps> = (
     }
   };
 
-  const handleSaveOffline = () => {
-    const newId = `real-${Date.now()}`;
-    onAddPrinter({
-      ...buildCandidate(newId),
-      status: 'offline',
-      lastConnectionError: 'Waiting for printer connection',
-    });
-    onClose();
-  };
-
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
@@ -1642,22 +1632,15 @@ export const RealPrinterConnectModal: React.FC<RealPrinterConnectModalProps> = (
           )}
 
           <div className="flex items-center gap-2 pt-1">
-            {testResult && !testResult.ok && (
-              <button
-                type="button"
-                onClick={handleSaveOffline}
-                className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold cursor-pointer"
-              >
-                Save Anyway
-              </button>
-            )}
             <button
               type="submit"
               disabled={testing}
               className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md"
             >
               {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Cable className="w-4 h-4" />}
-              {protocol === 'usb_serial' ? 'Select USB Port & Connect' : 'Test & Connect Printer'}
+              <span className="text-white">
+                {protocol === 'usb_serial' ? 'Select USB Port & Connect' : 'Test & Connect Printer'}
+              </span>
             </button>
           </div>
         </form>

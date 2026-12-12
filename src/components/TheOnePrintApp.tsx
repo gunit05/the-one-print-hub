@@ -206,7 +206,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   const [printSuccessToast, setPrintSuccessToast] = useState<string | null>(null);
 
   // App Modals & Triggers
-  const [isQrModalOpen, setIsQrModalOpen] = useState<boolean>(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState<boolean>(false);
   const [isFilamentLibraryOpen, setIsFilamentLibraryOpen] = useState<boolean>(false);
   const [isLearningOpen, setIsLearningOpen] = useState<boolean>(false);
@@ -1166,11 +1165,14 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 )}
               </button>
 
-              {/* QR Scan / Add Device */}
+              {/* Add / Bind Real Printer */}
               <button
-                onClick={() => setIsQrModalOpen(true)}
+                onClick={() => {
+                  setActiveTab('devices');
+                  setDeviceSubTab('add');
+                }}
                 className="p-2 sm:p-2.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-xl transition cursor-pointer border border-slate-200 hidden sm:flex"
-                title="Add / Bind 3D Printer"
+                title="Add 3D Printer"
               >
                 <QrCode className="w-4 h-4 text-slate-700" />
               </button>
@@ -1831,21 +1833,14 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                       </div>
                     </div>
 
-                    {/* Bind Device & Scan QR Buttons */}
+                    {/* Bind Device Button */}
                     <div className="flex flex-col sm:flex-row gap-2.5">
                       <button
                         onClick={() => setIsRealPrinterModalOpen(true)}
                         className="flex-1 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-extrabold text-sm shadow-md shadow-emerald-600/20 transition cursor-pointer flex items-center justify-center gap-2"
                       >
-                        <Plus className="w-4 h-4" />
-                        <span>Bind Device</span>
-                      </button>
-                      <button
-                        onClick={() => setIsQrModalOpen(true)}
-                        className="py-3.5 px-5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-2xl font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2 border border-slate-200"
-                      >
-                        <QrCode className="w-4 h-4 text-emerald-600" />
-                        <span>Scan QR / Enter PIN</span>
+                        <Plus className="w-4 h-4 text-white" />
+                        <span className="text-white">Bind Device</span>
                       </button>
                     </div>
                   </div>
@@ -2046,10 +2041,10 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 <button
                   onClick={() => setIsRealPrinterModalOpen(true)}
                   className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold flex items-center gap-1 transition cursor-pointer shadow-xs"
-                  title="Connect Real 3D Printer (Klipper, OctoPrint, USB, LAN)"
+                  title="Add 3D Printer (Klipper, OctoPrint, USB, LAN)"
                 >
                   <Plus className="w-3.5 h-3.5 text-white" />
-                  <span className="hidden sm:inline">Connect Real</span>
+                  <span className="hidden sm:inline text-white">Add Printer</span>
                 </button>
               </div>
             </div>
@@ -3272,69 +3267,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/30 transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span className="text-white font-bold">Start Printing on {currentPrinter.name}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 6. Add / Bind Device Modal */}
-      {isQrModalOpen && (
-        <div className="fixed inset-0 z-[160] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
-            <div className="flex justify-end">
-              <button onClick={() => setIsQrModalOpen(false)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-1">
-              <h3 className="font-extrabold text-lg text-slate-900">Add & Bind 3D Printer</h3>
-              <p className="text-xs text-slate-500">Scan QR or enter local IP address of your 3D printer</p>
-            </div>
-
-            <div className="w-44 h-44 mx-auto p-4 bg-slate-100 border-2 border-dashed border-emerald-500 rounded-3xl flex flex-col items-center justify-center gap-2 relative overflow-hidden">
-              <QrCode className="w-20 h-20 text-slate-700" />
-              <div className="absolute inset-x-0 h-0.5 bg-emerald-500 animate-pulse shadow-md" />
-              <span className="text-[10px] text-emerald-700 font-bold">Scanning Local Network...</span>
-            </div>
-
-            <div className="space-y-2">
-              <button
-                onClick={() => {
-                  const newP: DynamicPrinter = {
-                    id: 'printer-' + Date.now(),
-                    name: 'The One Lab A1 Mini',
-                    model: 'High-Precision Bed-Slinger',
-                    ipAddress: '192.168.1.' + Math.floor(Math.random() * 200 + 50),
-                    status: 'idle',
-                    nozzleTemp: 24,
-                    targetNozzleTemp: 0,
-                    bedTemp: 24,
-                    targetBedTemp: 0,
-                    chamberTemp: 25,
-                    fanSpeed: 0,
-                    speedMode: 'standard',
-                    chamberLight: true,
-                    ams: [
-                      { slot: 1, material: 'PLA Basic', colorName: 'White', colorHex: '#FFFFFF', percentage: 90, brand: 'The One' },
-                      { slot: 2, material: 'PETG Basic', colorName: 'Black', colorHex: '#1E293B', percentage: 80, brand: 'The One' },
-                      { slot: 3, material: 'TPU 95A', colorName: 'Cyan', colorHex: '#06B6D4', percentage: 70, brand: 'The One' },
-                      { slot: 4, material: 'Silk PLA', colorName: 'Gold', colorHex: '#F59E0B', percentage: 50, brand: 'The One' },
-                    ],
-                  };
-                  const updated = [...printers, newP];
-                  setPrinters(updated);
-                  setActivePrinterId(newP.id);
-                  setDeviceSubTab('list');
-                  setActiveTab('devices');
-                  setIsQrModalOpen(false);
-                  setPrintSuccessToast(`Device bound: "${newP.name}" connected!`);
-                  setTimeout(() => setPrintSuccessToast(null), 4000);
-                }}
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer"
-              >
-                <span className="text-white font-bold">Bind Discovered Printer</span>
               </button>
             </div>
           </div>

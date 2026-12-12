@@ -276,7 +276,7 @@ export function deleteDynamicProduct(id: string): Product[] {
 
 export function loadDynamicPrinters(): DynamicPrinter[] {
   const stored = getLocalStorage<DynamicPrinter[]>(STORAGE_KEYS.PRINTERS, []);
-  const cleaned = stored.filter((p) => !['printer-x1c', 'printer-p1s'].includes(p.id));
+  const cleaned = stored.filter((p) => p.isRealHardware === true);
   if (cleaned.length !== stored.length) {
     setLocalStorage(STORAGE_KEYS.PRINTERS, cleaned);
   }
