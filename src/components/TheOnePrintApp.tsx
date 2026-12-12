@@ -2115,23 +2115,60 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 </div>
               </div>
 
-              {/* Chamber Preview Viewport (Real Dynamic Image Feed) */}
-              <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
-                <img
-                  src={
-                    currentPrinter.webcamUrl
-                      ? currentPrinter.webcamUrl
-                      : currentPrinter.status === 'printing' && currentPrinter.currentJob
-                      ? currentPrinter.currentJob.imageUrl ||
-                        getPollinationsModelRenderUrl(currentPrinter.currentJob.name)
-                      : getPollinationsModelRenderUrl(`${currentPrinter.name} clean empty 3d printer bed`)
-                  }
-                  alt={currentPrinter.currentJob?.name || currentPrinter.name}
-                  className={`w-full h-full object-cover transition-all duration-500 ${
-                    currentPrinter.chamberLight ? 'brightness-105 contrast-105' : 'brightness-50 contrast-110'
-                  }`}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+              {/* Chamber Preview Viewport */}
+              <div
+                className={`relative aspect-video w-full overflow-hidden transition-colors duration-500 flex items-center justify-center ${
+                  currentPrinter.chamberLight
+                    ? 'bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950'
+                    : 'bg-slate-950'
+                }`}
+              >
+                {currentPrinter.webcamUrl ? (
+                  <img
+                    src={currentPrinter.webcamUrl}
+                    alt={`${currentPrinter.name} Live Camera`}
+                    className={`w-full h-full object-cover transition-all duration-500 ${
+                      currentPrinter.chamberLight ? 'brightness-105' : 'brightness-50'
+                    }`}
+                  />
+                ) : currentPrinter.status === 'printing' && currentPrinter.currentJob?.imageUrl ? (
+                  <img
+                    src={currentPrinter.currentJob.imageUrl}
+                    alt={currentPrinter.currentJob.name}
+                    className={`w-full h-full object-cover transition-all duration-500 ${
+                      currentPrinter.chamberLight ? 'brightness-105' : 'brightness-50'
+                    }`}
+                  />
+                ) : (
+                  <div className="relative w-full h-full flex items-center justify-center">
+                    <div
+                      className={`absolute inset-6 rounded-2xl border transition-all duration-500 ${
+                        currentPrinter.chamberLight
+                          ? 'border-emerald-400/40 bg-slate-800/60 shadow-[inset_0_0_60px_rgba(16,185,129,0.12)]'
+                          : 'border-slate-800 bg-slate-950/90'
+                      }`}
+                      style={{
+                        backgroundImage:
+                          'linear-gradient(to right, rgba(148,163,184,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.12) 1px, transparent 1px)',
+                        backgroundSize: '28px 28px',
+                      }}
+                    />
+                    <div className="relative z-10 text-center space-y-2">
+                      <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-900/90 border border-emerald-500/40 flex items-center justify-center shadow-lg">
+                        <Printer className="w-8 h-8 text-emerald-400" />
+                      </div>
+                      <p className="text-xs font-bold text-white">
+                        {currentPrinter.status === 'printing'
+                          ? `Printing: ${currentPrinter.currentJob?.name}`
+                          : `${currentPrinter.name} • Bed Ready`}
+                      </p>
+                      <p className="text-[10px] font-mono text-slate-400">
+                        Nozzle {currentPrinter.nozzleTemp}°C • Bed {currentPrinter.bedTemp}°C
+                      </p>
+                    </div>
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
 
                 {/* Live HUD Overlay */}
                 <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-sm text-white text-[10px] font-mono border border-white/10">
