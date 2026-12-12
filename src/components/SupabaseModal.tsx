@@ -34,7 +34,7 @@ CREATE POLICY "Allow public all" ON public.site_settings FOR ALL USING (true);
 
 INSERT INTO public.site_settings (key, value)
 VALUES ('site_info', '{
-    "name": "The_One Print Hub",
+    "name": "The One Print Hub",
     "tagline": "Custom 3D Printing Solutions | Prototypes | Functional Parts | Precision",
     "location": "Goa, India",
     "badge": "Official PWA & Production Lab",

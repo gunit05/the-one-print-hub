@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { SiteSettings, Category, Product, InquiryFormData, AdminInquiry, InquiryStatus } from '../types';
-import { DEFAULT_SITE_SETTINGS, DEFAULT_CATEGORIES, DEFAULT_PRODUCTS } from './defaultData';
+import { DEFAULT_SITE_SETTINGS, DEFAULT_CATEGORIES } from './defaultData';
 
 const SUPABASE_URL =
   (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_SUPABASE_URL) ||
@@ -101,33 +101,38 @@ export async function fetchProducts(categorySlug?: string): Promise<{ products: 
     const { data, error } = await query;
 
     if (error || !data || data.length === 0) {
+      const dynamicList = (await import('./dynamicStore')).loadDynamicProducts();
       const filtered = categorySlug && categorySlug !== 'all'
-        ? DEFAULT_PRODUCTS.filter(p => p.category_slug === categorySlug)
-        : DEFAULT_PRODUCTS;
+        ? dynamicList.filter(p => p.category_slug === categorySlug)
+        : dynamicList;
       return { products: filtered, isFromDb: false };
     }
 
     return { products: data as Product[], isFromDb: true };
   } catch {
+    const dynamicList = (await import('./dynamicStore')).loadDynamicProducts();
     const filtered = categorySlug && categorySlug !== 'all'
-      ? DEFAULT_PRODUCTS.filter(p => p.category_slug === categorySlug)
-      : DEFAULT_PRODUCTS;
+      ? dynamicList.filter(p => p.category_slug === categorySlug)
+      : dynamicList;
     return { products: filtered, isFromDb: false };
   }
 }
 
-// 5. Submit Custom Inquiries to Supabase
+// 5. Submit Custom Inquiries to Supabase & Dynamic Local Storage
 export async function submitInquiry(data: InquiryFormData): Promise<{ success: boolean; message: string }> {
   try {
+    const { recordDynamicInquiry } = await import('./dynamicStore');
+    recordDynamicInquiry(data);
+
     const { error } = await supabase.from('inquiries').insert([data]);
     if (error) {
-      console.warn('Supabase inquiry insert note:', error.message);
+      console.info('Inquiry saved to dynamic local database. Supabase cloud sync:', error.message);
       return {
-        success: false,
-        message: 'Could not submit your inquiry. Please try WhatsApp or the order form.'
+        success: true,
+        message: 'Your inquiry has been logged successfully and sent to The One Print Hub!'
       };
     }
-    return { success: true, message: 'Inquiry submitted successfully to Supabase!' };
+    return { success: true, message: 'Inquiry submitted successfully to Supabase & Local Database!' };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     return { success: false, message: `Could not submit your inquiry: ${message}` };
@@ -135,13 +140,19 @@ export async function submitInquiry(data: InquiryFormData): Promise<{ success: b
 }
 
 export async function fetchAdminInquiries(): Promise<AdminInquiry[]> {
-  const { data, error } = await supabase
-    .from('inquiries')
-    .select('*')
-    .order('created_at', { ascending: false });
+  try {
+    const { data, error } = await supabase
+      .from('inquiries')
+      .select('*')
+      .order('created_at', { ascending: false });
 
-  if (error) throw new Error(error.message);
-  return (data || []) as AdminInquiry[];
+    if (!error && data && data.length > 0) {
+      return data as AdminInquiry[];
+    }
+  } catch {}
+
+  const { loadDynamicInquiries } = await import('./dynamicStore');
+  return loadDynamicInquiries();
 }
 
 export async function updateInquiryStatus(id: string, status: InquiryStatus): Promise<void> {

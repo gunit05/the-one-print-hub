@@ -1,0 +1,5 @@
+src/components/AdminPanel.tsx(1073,25): error TS2322: Type 'string | { id: string; title: string; desc: string; }[]' is not assignable to type 'string | number | readonly string[] | undefined'.
+  Type '{ id: string; title: string; desc: string; }[]' is not assignable to type 'string | number | readonly string[] | undefined'.
+    Type '{ id: string; title: string; desc: string; }[]' is not assignable to type 'readonly string[]'.
+      Type '{ id: string; title: string; desc: string; }' is not assignable to type 'string'.
+src/components/AppDownloadSection.tsx(2,20): error TS2305: Module '"lucide-react"' has no exported member 'Button'.

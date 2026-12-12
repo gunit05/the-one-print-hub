@@ -6,9 +6,9 @@ interface ThreeViewerProps {
   initialModel?: string;
 }
 
-export const ThreeViewer: React.FC<ThreeViewerProps> = () => {
+export const ThreeViewer: React.FC<ThreeViewerProps> = ({ initialModel = 'dumbbell' }) => {
   const mountRef = useRef<HTMLDivElement>(null);
-  const [modelType, setModelType] = useState<'organizer' | 'kettlebell' | 'vase' | 'gear'>('organizer');
+  const [modelType, setModelType] = useState<'dumbbell' | 'kettlebell' | 'organizer' | 'vase' | 'gear'>((initialModel as any) || 'dumbbell');
   const [filamentColor, setFilamentColor] = useState<string>('#25292b');
   const [isWireframe, setIsWireframe] = useState<boolean>(false);
   const [isAutoRotating, setIsAutoRotating] = useState<boolean>(true);
@@ -194,7 +194,36 @@ export const ThreeViewer: React.FC<ThreeViewerProps> = () => {
       metalness: 0.15,
     });
 
-    if (modelType === 'organizer') {
+    if (modelType === 'dumbbell') {
+      // Hex Gym Dumbbell with knurled bar and dual hexagonal weight heads
+      const leftHead = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 1.8, 6), material);
+      leftHead.rotation.z = Math.PI / 2;
+      leftHead.position.set(-2.8, 2.8, 0);
+      leftHead.castShadow = true;
+      group.add(leftHead);
+
+      const leftCollar = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.4, 16), material);
+      leftCollar.rotation.z = Math.PI / 2;
+      leftCollar.position.set(-1.7, 2.8, 0);
+      group.add(leftCollar);
+
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 3.4, 24), material);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(0, 2.8, 0);
+      bar.castShadow = true;
+      group.add(bar);
+
+      const rightCollar = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.4, 16), material);
+      rightCollar.rotation.z = Math.PI / 2;
+      rightCollar.position.set(1.7, 2.8, 0);
+      group.add(rightCollar);
+
+      const rightHead = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 1.8, 6), material);
+      rightHead.rotation.z = Math.PI / 2;
+      rightHead.position.set(2.8, 2.8, 0);
+      rightHead.castShadow = true;
+      group.add(rightHead);
+    } else if (modelType === 'organizer') {
       // 2-tier fluted organizer (matching photo)
       const lower = new THREE.Mesh(new THREE.BoxGeometry(7, 3, 7), material);
       lower.position.set(0, 1.5, 0);
@@ -284,6 +313,23 @@ export const ThreeViewer: React.FC<ThreeViewerProps> = () => {
           <div className="viewer-model-switcher" role="group" aria-label="Choose a model">
             <button
               type="button"
+              aria-pressed={modelType === 'dumbbell'}
+              onClick={() => setModelType('dumbbell')}
+              style={{
+                padding: '4px 8px',
+                fontSize: '0.72rem',
+                borderRadius: '6px',
+                border: 'none',
+                cursor: 'pointer',
+                background: modelType === 'dumbbell' ? '#00AE42' : 'transparent',
+                color: modelType === 'dumbbell' ? '#ffffff' : '#d1d1db',
+                fontWeight: modelType === 'dumbbell' ? 700 : 500,
+              }}
+            >
+              🏋️ Dumbbell
+            </button>
+            <button
+              type="button"
               aria-pressed={modelType === 'organizer'}
               onClick={() => setModelType('organizer')}
               style={{
@@ -292,8 +338,8 @@ export const ThreeViewer: React.FC<ThreeViewerProps> = () => {
                 borderRadius: '6px',
                 border: 'none',
                 cursor: 'pointer',
-                background: modelType === 'organizer' ? '#61cbb9' : 'transparent',
-                color: modelType === 'organizer' ? '#10201e' : '#d1d1db',
+                background: modelType === 'organizer' ? '#00AE42' : 'transparent',
+                color: modelType === 'organizer' ? '#ffffff' : '#d1d1db',
                 fontWeight: modelType === 'organizer' ? 700 : 500,
               }}
             >

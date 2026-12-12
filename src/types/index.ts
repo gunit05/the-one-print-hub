@@ -8,6 +8,9 @@ export interface SiteSettings {
   whatsapp: string;
   hero_title: string;
   hero_subtitle: string;
+  features?: Array<{ id: string; title: string; desc: string }>;
+  cta_text?: string;
+  cta_url?: string;
 }
 
 export interface Category {

@@ -1070,8 +1070,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <label style={labelStyle}>{label}</label>
                       <input
                         style={inputStyle}
-                        value={settingsForm[key] || ''}
-                        onChange={(e) => setSettingsForm({ ...settingsForm, [key]: e.target.value })}
+                        value={settingsForm[key as keyof SiteSettings] as string || ''}
+                        onChange={(e) => setSettingsForm({ ...settingsForm, [key as keyof SiteSettings]: (e.target as any).value })}
                         placeholder={label}
                       />
                     </div>

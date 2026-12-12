@@ -1,15 +1,24 @@
 import { SiteSettings, Category, Product } from '../types';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  name: "The_One Print Hub",
-  tagline: "Custom 3D Printing Solutions | Prototypes | Functional Parts | Gifts | Precision | Quality | Projects | Goa",
+  name: "The One Print Hub",
+  tagline: "Remote 3D Printing | Precision Prototyping | Custom Designs | E-Commerce",
   location: "Goa, India",
-  badge: "High-Speed 3D Lab & Studio",
+  badge: "Precision 3D Print Lab",
   instagram: "theoneprinthub",
-  order_form_url: "https://forms.gle/CeCav8RR1wZxnJMr9",
+  order_form_url: "https://forms.gle/the-one-print-hub",
   whatsapp: "919876543210",
-  hero_title: "PRECISION 3D PRINTING & CUSTOM LAB",
-  hero_subtitle: "Industrial grade additive manufacturing, rapid prototyping, and custom mechanical designs. Engineered in Goa with high-speed precision."
+  hero_title: "REMOTE 3D PRINTING & MODEL DISCOVERY",
+  hero_subtitle: "Remotely operate professional 3D printers, explore vast model libraries, and print your favorite designs with one tap. Connect with makers, order custom prints, and enjoy seamless 3D printing anywhere.",
+  features: [
+    { id: '1', title: 'Remote Printer Control', desc: 'Start, stop, and monitor prints from anywhere in the world' },
+    { id: '2', title: 'Curated 3D Models', desc: 'Explore thousands of free 3D models and custom designs' },
+    { id: '3', title: 'One-Step Printing', desc: 'Lower technical barriers - print in one tap' },
+    { id: '4', title: 'Live Timelapse', desc: 'Automatic timelapse videos of your printing process' },
+    { id: '5', title: 'Custom Manufacturing', desc: 'Order high-precision custom 3D prints directly' },
+  ],
+  cta_text: 'Install The One App',
+  cta_url: '#',
 };
 
 export const DEFAULT_CATEGORIES: Category[] = [

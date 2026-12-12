@@ -3,18 +3,14 @@ import { supabase, fetchSiteSettings, fetchCategories, fetchProducts, checkSupab
 import { SiteSettings, Category, Product, UserProfile } from './types';
 import { DEFAULT_SITE_SETTINGS, DEFAULT_CATEGORIES, DEFAULT_PRODUCTS } from './lib/defaultData';
 
-import { Header } from './components/Header';
-import { Hero } from './components/Hero';
-import { InstagramHighlights } from './components/InstagramHighlights';
-import { ProductCatalog } from './components/ProductCatalog';
+import { TheOnePrintApp } from './components/TheOnePrintApp';
 import { QuoteCalculator } from './components/QuoteCalculator';
-import { AppDownloadSection } from './components/AppDownloadSection';
 import { ProductModal } from './components/ProductModal';
 import { AuthModal } from './components/AuthModal';
 import { SupabaseModal } from './components/SupabaseModal';
 import { PWAInstallBanner } from './components/PWAInstallBanner';
-import { Footer } from './components/Footer';
 import { AdminPanel } from './components/AdminPanel';
+import { X, Calculator } from 'lucide-react';
 
 // Admin emails — can be managed via Supabase user_metadata in production
 const ADMIN_EMAILS = ['admin@theoneprinthub.com', 'gunit@theoneprinthub.com'];
@@ -33,6 +29,7 @@ export function App() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [isDbModalOpen, setIsDbModalOpen] = useState<boolean>(false);
+  const [isQuoteModalOpen, setIsQuoteModalOpen] = useState<boolean>(false);
   const [preselectedQuoteModel, setPreselectedQuoteModel] = useState<string>('');
 
   // Supabase Health
@@ -61,7 +58,7 @@ export function App() {
     const settingsRes = await fetchSiteSettings();
     setSettings(settingsRes.settings);
     if (settingsRes.settings.name) {
-      document.title = `${settingsRes.settings.name} | Custom 3D Printing`;
+      document.title = `${settingsRes.settings.name} | Remote 3D Printing`;
     }
 
     const categoriesRes = await fetchCategories();
@@ -106,7 +103,7 @@ export function App() {
       e.preventDefault();
       setDeferredPrompt(e);
       setCanInstallPwa(true);
-      setShowPwaBanner(true);
+      setShowPwaBanner(false);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -130,15 +127,13 @@ export function App() {
       if (outcome === 'accepted') setShowPwaBanner(false);
       setDeferredPrompt(null);
     } else {
-      const el = document.getElementById('pwa-download');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
+      alert('To install, tap "Share" or the browser menu icon and select "Add to Home Screen"');
     }
   };
 
   const handleOrderProduct = (product: Product) => {
     setPreselectedQuoteModel(product.name);
-    const quoteSection = document.getElementById('custom-quote');
-    if (quoteSection) quoteSection.scrollIntoView({ behavior: 'smooth' });
+    setIsQuoteModalOpen(true);
   };
 
   const handleLogout = async () => {
@@ -164,64 +159,28 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white flex flex-col font-sans">
-      <Header
+    <div className="min-h-screen bg-[#F4F5F7] text-slate-900 font-sans">
+      {/* Main The One Print Hub Interface */}
+      <TheOnePrintApp
         settings={settings}
-        userProfile={userProfile}
-        isAdmin={isAdmin}
-        canInstallPwa={canInstallPwa}
-        onOpenAuthModal={() => setIsAuthModalOpen(true)}
-        onInstallPwa={handleInstallPwa}
-        onOpenAdmin={() => setCurrentView('admin')}
-        onLogout={handleLogout}
-      />
-
-      <Hero
-        settings={settings}
-        onExploreClick={() => {
-          const el = document.getElementById('catalog');
-          if (el) el.scrollIntoView({ behavior: 'smooth' });
-        }}
-        onRequestQuoteClick={() => {
-          const el = document.getElementById('custom-quote');
-          if (el) el.scrollIntoView({ behavior: 'smooth' });
-        }}
-      />
-
-      <InstagramHighlights
         categories={categories}
-        selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
-        isDbConnected={dbStatus.connected}
-      />
-
-      <ProductCatalog
         products={products}
         selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+        userProfile={userProfile}
+        isAdmin={isAdmin}
+        dbStatus={dbStatus}
+        canInstallPwa={canInstallPwa}
+        onInstallPwa={handleInstallPwa}
+        onOpenAuthModal={() => setIsAuthModalOpen(true)}
+        onOpenDbModal={() => setIsDbModalOpen(true)}
+        onOpenAdmin={() => setCurrentView('admin')}
+        onLogout={handleLogout}
         onSelectProduct={(p) => setSelectedProduct(p)}
         onOrderProduct={handleOrderProduct}
       />
 
-      <QuoteCalculator
-        categories={categories}
-        whatsappNumber={settings.whatsapp}
-        orderFormUrl={settings.order_form_url}
-        preselectedProduct={preselectedQuoteModel}
-        userEmail={userProfile?.email}
-      />
-
-      <AppDownloadSection
-        onInstallPwa={handleInstallPwa}
-        canInstallPwa={canInstallPwa}
-      />
-
-      <Footer
-        settings={settings}
-        onOpenDbModal={() => setIsDbModalOpen(true)}
-        onOpenAuthModal={() => setIsAuthModalOpen(true)}
-        isLoggedIn={!!userProfile}
-      />
-
+      {/* Product Detail Modal */}
       <ProductModal
         product={selectedProduct}
         onClose={() => setSelectedProduct(null)}
@@ -229,11 +188,46 @@ export function App() {
         whatsappNumber={settings.whatsapp}
       />
 
+      {/* Instant 3D Print Quote Calculator Modal */}
+      {isQuoteModalOpen && (
+        <div className="fixed inset-0 z-[150] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 relative">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                  <Calculator className="w-5 h-5 text-emerald-600" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-lg text-slate-900">Instant 3D Print Quote Calculator</h3>
+                  <p className="text-xs text-slate-500">High-speed precision print quotation</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsQuoteModalOpen(false)}
+                className="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <QuoteCalculator
+              categories={categories}
+              whatsappNumber={settings.whatsapp}
+              orderFormUrl={settings.order_form_url}
+              preselectedProduct={preselectedQuoteModel}
+              userEmail={userProfile?.email}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Supabase OAuth & Email Auth Modal */}
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
       />
 
+      {/* Supabase Database Health & Setup Modal */}
       <SupabaseModal
         isOpen={isDbModalOpen}
         onClose={() => setIsDbModalOpen(false)}
@@ -241,6 +235,7 @@ export function App() {
         onRefresh={loadData}
       />
 
+      {/* PWA Install Banner */}
       <PWAInstallBanner
         isOpen={showPwaBanner}
         onInstall={handleInstallPwa}

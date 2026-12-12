@@ -10,25 +10,25 @@
 
 @layer base {
   :root {
-    --background: 240 10% 3%;
-    --foreground: 240 5% 90%;
-    --card: 240 10% 5%;
-    --card-foreground: 240 5% 90%;
-    --popover: 240 10% 5%;
-    --popover-foreground: 240 5% 90%;
-    --primary: 263 70% 50%;
+    --background: 210 20% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 142 76% 36%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 8% 12%;
-    --secondary-foreground: 240 5% 75%;
-    --muted: 240 8% 10%;
-    --muted-foreground: 240 5% 50%;
-    --accent: 38 92% 50%;
-    --accent-foreground: 0 0% 0%;
-    --destructive: 0 72% 51%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 142 76% 36%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 100%;
-    --border: 240 8% 10%;
-    --input: 240 8% 10%;
-    --ring: 263 70% 50%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 142 76% 36%;
     --radius: 0.75rem;
   }
 
@@ -41,21 +41,15 @@
 
   html {
     scroll-behavior: smooth;
-    color-scheme: dark;
+    color-scheme: light;
     font-size: 16px;
   }
 
   body {
-    @apply bg-[#07070D] text-zinc-100 font-sans antialiased overflow-x-hidden min-h-screen;
+    @apply bg-[#F4F5F7] text-slate-900 font-sans antialiased overflow-x-hidden min-h-screen;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     line-height: 1.55;
-    /* Violet-tinted grid texture */
-    background-image:
-      radial-gradient(ellipse at 20% 0%, rgba(124, 58, 237, 0.08) 0%, transparent 50%),
-      radial-gradient(ellipse at 80% 100%, rgba(245, 158, 11, 0.05) 0%, transparent 50%),
-      linear-gradient(rgba(255,255,255,0.012) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.012) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 52px 52px, 52px 52px;
+    background-color: #F4F5F7;
   }
 
   img, svg { display: block; max-width: 100%; }
@@ -63,12 +57,12 @@
   button, input, select, textarea { font-family: inherit; }
 
   /* Scrollbar */
-  ::-webkit-scrollbar { width: 5px; height: 5px; }
-  ::-webkit-scrollbar-track { background: #07070D; }
-  ::-webkit-scrollbar-thumb { background: #2d1f5e; border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: #4c1d95; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #F1F5F9; }
+  ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
 
-  ::selection { background: rgba(124, 58, 237, 0.3); color: #fff; }
+  ::selection { background: rgba(0, 174, 66, 0.2); color: #000; }
 }
 
 /* ── LAYOUT ─────────────────────────────────────────────────────────────── */
