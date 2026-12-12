@@ -173,238 +173,9 @@ export interface DynamicOrder {
 // REAL CURATED INITIAL 3D PRINTS & CAD MODELS
 // ============================================================================
 
-export const REAL_INITIAL_PRODUCTS: Product[] = [
-  {
-    id: 'prod-dumbbell',
-    category_slug: 'gym',
-    name: 'Hex Pro Gym Dumbbell & Desk Organizer',
-    description: 'Heavy knurled 3D printed hex dumbbell with hollow storage for pens, styluses, or workout accessories. A statement piece for fitness enthusiasts.',
-    image_url: getPollinationsModelRenderUrl('Hex Pro Gym Dumbbell Desk Organizer 3D printed matte black emerald'),
-    price_inr: 349,
-    print_time: '2h 15m',
-    filament_type: 'Matte Charcoal Black & Emerald PLA',
-    infill_percentage: 35,
-    layer_height: '0.16mm High Detail',
-    tags: ['Gym', 'Fitness', 'Dumbbell', 'Desk', 'Workout', 'Popular'],
-    is_featured: true,
-    download_available: true,
-  },
-  {
-    id: 'prod-kettlebell',
-    category_slug: 'gym',
-    name: '20KG Heavy-Duty Gym Kettlebell & Shaker Keychain',
-    description: 'Iconic fitness lifestyle keychain with debossed typography and realistic screw-thread dual-tone shaker replica.',
-    image_url: getPollinationsModelRenderUrl('20KG Gym Kettlebell Keychain 3D printed matte black white'),
-    price_inr: 299,
-    print_time: '1h 15m',
-    filament_type: 'Matte Charcoal Black & White PLA',
-    infill_percentage: 30,
-    layer_height: '0.12mm High Detail',
-    tags: ['Gym', 'Fitness', 'Kettlebell', 'Keychains', 'Workout'],
-    is_featured: true,
-    download_available: true,
-  },
-  {
-    id: 'prod-charizard',
-    category_slug: 'anime',
-    name: 'Evolution Diorama - Multi-Color Collectible',
-    description: 'Highly detailed character action diorama. Optimized for multi-color multi-material printing with flush-infill purge optimization.',
-    image_url: getPollinationsModelRenderUrl('Multi-color 3D printed anime dragon collectible figurine diorama'),
-    price_inr: 1499,
-    print_time: '6h 40m',
-    filament_type: 'Multi-Color PLA Silk & Matte',
-    infill_percentage: 15,
-    layer_height: '0.12mm High Detail',
-    tags: ['Anime', 'Collectible', 'Multi-Color', 'AMS', 'Diorama'],
-    is_featured: true,
-    download_available: true,
-  },
-  {
-    id: 'prod-dragon',
-    category_slug: 'anime',
-    name: 'Articulated Flexi Crystal Dragon (Print-in-Place)',
-    description: 'Over 40 interlocking ball-and-socket links that flex naturally right off the print bed without assembly or glue.',
-    image_url: getPollinationsModelRenderUrl('Articulated Flexi Crystal Dragon 3D printed silk dual color'),
-    price_inr: 899,
-    print_time: '4h 50m',
-    filament_type: 'Dual-Color Dichromatic Silk PLA',
-    infill_percentage: 20,
-    layer_height: '0.16mm Standard',
-    tags: ['Flexi', 'Dragon', 'Articulated', 'Print-in-Place', 'Popular'],
-    is_featured: true,
-    download_available: true,
-  },
-  {
-    id: 'prod-moon-lamp',
-    category_slug: 'decor',
-    name: 'Textured 3D Moon Lithophane Night Lamp',
-    description: 'Topographic NASA lunar surface texture mapped into a delicate translucent lithophane sphere with warm internal LED diffuser.',
-    image_url: getPollinationsModelRenderUrl('3D printed moon lithophane night lamp glowing warm white'),
-    price_inr: 799,
-    print_time: '7h 10m',
-    filament_type: 'Pure White Translucent PLA',
-    infill_percentage: 100,
-    layer_height: '0.12mm Ultra Fine',
-    tags: ['Moon', 'Lithophane', 'Lamp', 'Aesthetic', 'Home Decor'],
-    is_featured: true,
-    download_available: true,
-  },
-  {
-    id: 'prod-vase',
-    category_slug: 'decor',
-    name: 'Mathematical Spiral Voronoi Parametric Vase',
-    description: 'Water-tight spiral vase designed using Fibonacci spiral curvature. Zero seams with spiralized outer contour mode.',
-    image_url: getPollinationsModelRenderUrl('3D printed translucent emerald voronoi spiral vase'),
-    price_inr: 649,
-    print_time: '3h 20m',
-    filament_type: 'Translucent Emerald PETG',
-    infill_percentage: 0,
-    layer_height: '0.24mm Spiral Vase Mode',
-    tags: ['Vase', 'Parametric', 'Home Decor', 'PETG', 'Watertight'],
-    is_featured: false,
-    download_available: true,
-  },
-  {
-    id: 'prod-organizer',
-    category_slug: 'decor',
-    name: 'Dual-Tier Fluted Architectural Desk Organizer',
-    description: 'Statement desk caddy with vertical acoustic fluting, tiered stepped pen storage, and modular magnetic accessory trays.',
-    image_url: getPollinationsModelRenderUrl('3D printed matte black fluted desk organizer'),
-    price_inr: 799,
-    print_time: '5h 40m',
-    filament_type: 'Carbon Fiber Matte PLA-CF',
-    infill_percentage: 20,
-    layer_height: '0.20mm Rapid',
-    tags: ['Workspace', 'Desk', 'Minimalist', 'Organizer', 'Architecture'],
-    is_featured: true,
-    download_available: true,
-  },
-  {
-    id: 'prod-gear-cube',
-    category_slug: 'functional',
-    name: 'Mechanical Planetary Gear Kinetic Fidget Cube',
-    description: 'Print-in-place mechanical gear assembly. High-tolerance interlocking planetary gears with ultra-smooth rotational action.',
-    image_url: getPollinationsModelRenderUrl('3D printed gold bronze planetary gear fidget cube'),
-    price_inr: 399,
-    print_time: '2h 10m',
-    filament_type: 'Silk Gold & Bronze Dual PLA',
-    infill_percentage: 25,
-    layer_height: '0.16mm Standard',
-    tags: ['Mechanical', 'Print-in-Place', 'Kinetic', 'Puzzle', 'Fidget'],
-    is_featured: false,
-    download_available: true,
-  },
-  {
-    id: 'prod-phone-stand',
-    category_slug: 'functional',
-    name: 'Faceted Geometric Phone & Tablet Stand',
-    description: 'Ergonomic 60-degree viewing angle with integrated cable pass-through channel and anti-slip silicone foot recesses.',
-    image_url: 'https://images.unsplash.com/photo-1586105251261-72a756497a11?auto=format&fit=crop&w=800&q=80',
-    price_inr: 349,
-    print_time: '1h 45m',
-    filament_type: 'Matte Jet Black PLA',
-    infill_percentage: 25,
-    layer_height: '0.20mm Standard',
-    tags: ['Phone Stand', 'Accessories', 'Functional', 'Desk'],
-    is_featured: false,
-    download_available: true,
-  },
-  {
-    id: 'prod-spotify-tag',
-    category_slug: 'customized',
-    name: 'Custom Spotify Code Song Scan Keychain',
-    description: 'High-contrast dual-color keychain debossed with scannable Spotify wave code. Instantly plays your favorite song when scanned in the Spotify app.',
-    image_url: 'https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=800&q=80',
-    price_inr: 199,
-    print_time: '35 min',
-    filament_type: 'Dual-Color Pure White & Jet Black PLA',
-    infill_percentage: 40,
-    layer_height: '0.12mm Fine',
-    tags: ['Spotify', 'Custom', 'Music', 'Keychains', 'Gift'],
-    is_featured: true,
-    download_available: true,
-  },
-  {
-    id: 'prod-glider',
-    category_slug: 'functional',
-    name: 'Aerodynamic High-Performance Plane Glider',
-    description: 'Precision thin-wall aerodynamic glider. Airfoil tuned for maximum glide ratio. Printed flat in 1 piece with zero supports.',
-    image_url: 'https://images.unsplash.com/photo-1517976487507-5235765c341e?auto=format&fit=crop&w=800&q=80',
-    price_inr: 199,
-    print_time: '25 min',
-    filament_type: 'PLA+ High Speed White',
-    infill_percentage: 100,
-    layer_height: '0.16mm Standard',
-    tags: ['Aviation', 'Glider', 'Toys', 'Thin-Wall', 'High Speed'],
-    is_featured: false,
-    download_available: true,
-  },
-];
+export const REAL_INITIAL_PRODUCTS: Product[] = [];
 
-// ============================================================================
-// DYNAMIC PRINTER INITIAL SEED (Connected Real Devices)
-// ============================================================================
-
-export const REAL_INITIAL_PRINTERS: DynamicPrinter[] = [
-  {
-    id: 'printer-x1c',
-    name: 'The One Lab CoreXY (X1-Carbon)',
-    model: 'CoreXY Enclosed Production Unit',
-    ipAddress: '192.168.1.108',
-    status: 'idle',
-    nozzleTemp: 26,
-    targetNozzleTemp: 0,
-    bedTemp: 24,
-    targetBedTemp: 0,
-    chamberTemp: 25,
-    fanSpeed: 0,
-    auxFanSpeed: 0,
-    chamberFanSpeed: 30,
-    speedMode: 'standard',
-    chamberLight: true,
-    amsHumidity: 16,
-    amsAutoRefill: true,
-    timelapseEnabled: true,
-    connectionMode: 'cloud',
-    cameraQuality: 'HD',
-    axisPosition: { x: 128, y: 128, z: 0, homed: true },
-    ams: [
-      { slot: 1, material: 'PLA Basic', colorName: 'Pure White', colorHex: '#F8FAFC', percentage: 84, brand: 'The One Premium' },
-      { slot: 2, material: 'PLA Matte', colorName: 'Charcoal Black', colorHex: '#1E293B', percentage: 65, brand: 'The One Pro' },
-      { slot: 3, material: 'PETG Basic', colorName: 'Emerald Green', colorHex: '#10B981', percentage: 92, brand: 'The One Engineering' },
-      { slot: 4, material: 'Silk PLA', colorName: 'Imperial Gold', colorHex: '#F59E0B', percentage: 48, brand: 'The One Artistic' },
-    ],
-  },
-  {
-    id: 'printer-p1s',
-    name: 'The One Precision P1S #2',
-    model: 'High-Speed CoreXY Workhorse',
-    ipAddress: '192.168.1.115',
-    status: 'idle',
-    nozzleTemp: 25,
-    targetNozzleTemp: 0,
-    bedTemp: 24,
-    targetBedTemp: 0,
-    chamberTemp: 24,
-    fanSpeed: 0,
-    auxFanSpeed: 0,
-    chamberFanSpeed: 20,
-    speedMode: 'standard',
-    chamberLight: false,
-    amsHumidity: 21,
-    amsAutoRefill: true,
-    timelapseEnabled: true,
-    connectionMode: 'lan',
-    cameraQuality: 'HD',
-    axisPosition: { x: 128, y: 128, z: 0, homed: true },
-    ams: [
-      { slot: 1, material: 'PLA-CF', colorName: 'Carbon Fiber Slate', colorHex: '#334155', percentage: 70, brand: 'The One CF' },
-      { slot: 2, material: 'TPU 95A', colorName: 'Flexible Clear', colorHex: '#E2E8F0', percentage: 55, brand: 'The One Flex' },
-      { slot: 3, material: 'PLA Basic', colorName: 'Crimson Red', colorHex: '#EF4444', percentage: 80, brand: 'The One Basic' },
-      { slot: 4, material: 'ABS Tough', colorName: 'Signal Orange', colorHex: '#F97316', percentage: 40, brand: 'The One Tough' },
-    ],
-  },
-];
+export const REAL_INITIAL_PRINTERS: DynamicPrinter[] = [];
 
 // ============================================================================
 // DYNAMIC STORAGE KEYS & HELPERS
@@ -490,7 +261,9 @@ export function saveDynamicPrinters(printers: DynamicPrinter[]): void {
 // ============================================================================
 
 export function loadPrintHistory(): PrintHistoryItem[] {
-  return getLocalStorage<PrintHistoryItem[]>(STORAGE_KEYS.HISTORY, []);
+  return getLocalStorage<PrintHistoryItem[]>(STORAGE_KEYS.HISTORY, []).filter(
+    (h) => !['hist-1', 'hist-2', 'hist-3'].includes(h.id)
+  );
 }
 
 export function recordPrintHistory(item: Omit<PrintHistoryItem, 'id'>): PrintHistoryItem[] {
@@ -548,7 +321,9 @@ export function logBrowsingHistory(productId: string): string[] {
 // ============================================================================
 
 export function loadDynamicInquiries(): AdminInquiry[] {
-  return getLocalStorage<AdminInquiry[]>(STORAGE_KEYS.INQUIRIES, []);
+  return getLocalStorage<AdminInquiry[]>(STORAGE_KEYS.INQUIRIES, []).filter(
+    (i) => !['inq-seed-1', 'inq-seed-2'].includes(i.id)
+  );
 }
 
 export function recordDynamicInquiry(data: InquiryFormData): AdminInquiry {
@@ -568,7 +343,9 @@ export function recordDynamicInquiry(data: InquiryFormData): AdminInquiry {
 // ============================================================================
 
 export function loadDynamicOrders(): DynamicOrder[] {
-  return getLocalStorage<DynamicOrder[]>(STORAGE_KEYS.ORDERS, []);
+  return getLocalStorage<DynamicOrder[]>(STORAGE_KEYS.ORDERS, []).filter(
+    (o) => o.id !== 'TOPH-78219'
+  );
 }
 
 export function saveDynamicOrder(order: DynamicOrder): DynamicOrder[] {
@@ -640,99 +417,11 @@ export function saveCart(items: CartItem[]): void {
 }
 
 export function getStoreHardwareCatalog(): StoreItem[] {
-  return [
-    {
-      id: 'store-pla-pro-emerald',
-      name: 'High-Speed Matte PLA Spool (1kg)',
-      description: 'Tangle-free 1.75mm filament spool with crisp matte finish and fast cooling.',
-      category: 'filaments',
-      price_inr: 1199,
-      mrp_inr: 1499,
-      rating: 4.9,
-      stock: 24,
-      deliveryEta: 'Tomorrow',
-      variant: 'Emerald Green • 1kg',
-      image_url: getPollinationsModelRenderUrl('3d printer filament spool emerald green matte 1kg studio product photo'),
-    },
-    {
-      id: 'store-silk-gold',
-      name: 'Dual-Tone Silk PLA Spool (1kg)',
-      description: 'Glossy metallic sheen filament ideal for statues, vases, and display collectibles.',
-      category: 'filaments',
-      price_inr: 1399,
-      mrp_inr: 1799,
-      rating: 4.8,
-      stock: 16,
-      deliveryEta: '2 Days',
-      variant: 'Imperial Gold • 1kg',
-      image_url: getPollinationsModelRenderUrl('3d printer silk gold filament spool product photography'),
-    },
-    {
-      id: 'store-petg-carbon',
-      name: 'Tough PETG Carbon Fiber Spool (1kg)',
-      description: 'High-strength heat-resistant material for brackets, drones, and functional parts.',
-      category: 'filaments',
-      price_inr: 1899,
-      mrp_inr: 2299,
-      rating: 4.9,
-      stock: 9,
-      deliveryEta: '2 Days',
-      variant: 'Charcoal Black • 1kg',
-      image_url: getPollinationsModelRenderUrl('black carbon fiber 3d printer filament spool clean white background'),
-    },
-    {
-      id: 'store-printer-corexy',
-      name: 'The One Pro CoreXY 3D Printer + 4-Slot Color Box',
-      description: 'Enclosed high-speed 500mm/s printer with live camera, auto bed leveling, and 4-color printing.',
-      category: 'printers',
-      price_inr: 54999,
-      mrp_inr: 64999,
-      rating: 4.9,
-      stock: 5,
-      deliveryEta: '3–4 Days',
-      variant: 'Combo (Printer + 4-Slot Box)',
-      image_url: getPollinationsModelRenderUrl('modern enclosed corexy 3d printer with 4 spool multi color box studio photo'),
-    },
-    {
-      id: 'store-printer-mini',
-      name: 'The One Compact A1 Mini 3D Printer',
-      description: 'Quiet desktop 3D printer with quick-swap nozzle and plug-and-play setup.',
-      category: 'printers',
-      price_inr: 24999,
-      mrp_inr: 29999,
-      rating: 4.8,
-      stock: 11,
-      deliveryEta: '2–3 Days',
-      variant: 'Standard Edition',
-      image_url: getPollinationsModelRenderUrl('compact modern desktop 3d printer white and silver studio product photo'),
-    },
-    {
-      id: 'store-build-plate',
-      name: 'Double-Sided Textured Magnetic Build Plate',
-      description: 'Spring steel flexible sheet for effortless print removal and strong first-layer grip.',
-      category: 'accessories',
-      price_inr: 1699,
-      mrp_inr: 2199,
-      rating: 4.9,
-      stock: 19,
-      deliveryEta: 'Tomorrow',
-      variant: '256 × 256 mm',
-      image_url: getPollinationsModelRenderUrl('black textured magnetic 3d printer build plate sheet studio photo'),
-    },
-    {
-      id: 'store-nozzle-kit',
-      name: 'Hardened Steel Quick-Swap Nozzle Set (0.4mm + 0.6mm)',
-      description: 'Wear-resistant nozzles built for carbon fiber, glow, and high-speed printing.',
-      category: 'accessories',
-      price_inr: 1299,
-      mrp_inr: 1599,
-      rating: 4.7,
-      stock: 30,
-      deliveryEta: 'Tomorrow',
-      variant: '0.4mm + 0.6mm Pack',
-      image_url: getPollinationsModelRenderUrl('hardened steel 3d printer hotend nozzle kit studio product photo'),
-    },
-  ];
+  return getLocalStorage<StoreItem[]>('the_one_dynamic_store_items', []);
+}
+
+export function saveStoreHardwareCatalog(items: StoreItem[]): void {
+  setLocalStorage('the_one_dynamic_store_items', items);
 }
 
 // ============================================================================

@@ -229,8 +229,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   });
   const [editingAmsSlot, setEditingAmsSlot] = useState<DynamicAmsSlot | null>(null);
 
-  // Active printer reference
-  const currentPrinter = printers.find((p) => p.id === activePrinterId) || printers[0];
+  // Active printer reference (null when no printer is added yet)
+  const currentPrinter: DynamicPrinter | null =
+    printers.find((p) => p.id === activePrinterId) || printers[0] || null;
 
   // Save printers to persistent dynamicStore whenever state updates
   useEffect(() => {
@@ -377,6 +378,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
 
   // Printer control actions
   const handleTogglePrinterPlay = () => {
+    if (!currentPrinter) return;
     if (currentPrinter.isRealHardware) {
       sendRealPrinterCommand(currentPrinter, {
         type: currentPrinter.status === 'printing' ? 'pause' : 'resume',
@@ -394,6 +396,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   };
 
   const handleStopPrinter = () => {
+    if (!currentPrinter) return;
     if (confirm('Are you sure you want to cancel this active 3D print job?')) {
       const activeJob = currentPrinter.currentJob;
       if (activeJob) {
@@ -443,6 +446,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
 
   // Set temperatures
   const handleApplyTemperature = (val: number) => {
+    if (!currentPrinter) return;
     if (currentPrinter.isRealHardware) {
       sendRealPrinterCommand(currentPrinter, {
         type: tempModal.target === 'nozzle' ? 'set_nozzle' : 'set_bed',
@@ -466,7 +470,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
 
   // Start print job
   const handleStartPrint = () => {
-    if (!sendToPrinterProduct) return;
+    if (!sendToPrinterProduct || !currentPrinter) return;
     setPrinters((prev) =>
       prev.map((p) => {
         if (p.id === activePrinterId) {
@@ -687,6 +691,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   };
 
   const handleScanTelemetryForHms = () => {
+    if (!currentPrinter) return;
     const detected = buildDynamicHmsFromTelemetry(currentPrinter);
     if (detected) {
       setHmsAlerts((prev) => [detected, ...prev]);
@@ -706,6 +711,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   };
 
   const handleJogAxis = (axis: 'x' | 'y' | 'z', delta: number) => {
+    if (!currentPrinter) return;
     if (currentPrinter.isRealHardware) {
       sendRealPrinterCommand(currentPrinter, { type: 'jog', axis, delta });
     }
@@ -720,6 +726,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   };
 
   const handleHomeAll = () => {
+    if (!currentPrinter) return;
     if (currentPrinter.isRealHardware) {
       sendRealPrinterCommand(currentPrinter, { type: 'home' });
     }
@@ -735,6 +742,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   };
 
   const handleExtrudeAction = (action: 'extrude' | 'retract' | 'load' | 'unload') => {
+    if (!currentPrinter) return;
     if (currentPrinter.nozzleTemp < 170) {
       if (currentPrinter.isRealHardware) {
         sendRealPrinterCommand(currentPrinter, { type: 'stop' });
@@ -751,6 +759,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   };
 
   const handleFanChange = (channel: 'part' | 'aux' | 'chamber', value: number) => {
+    if (!currentPrinter) return;
     if (currentPrinter.isRealHardware && channel === 'part') {
       sendRealPrinterCommand(currentPrinter, { type: 'set_fan', speedPct: value });
     }
@@ -832,7 +841,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   };
 
   const handleCalibrationComplete = (type: string) => {
-    setPrintSuccessToast(`✅ ${type} calibration completed on ${currentPrinter.name}!`);
+    setPrintSuccessToast(`✅ ${type} calibration completed on ${currentPrinter?.name || 'printer'}!`);
     setTimeout(() => setPrintSuccessToast(null), 4500);
   };
 
@@ -916,7 +925,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
       download_available: true,
       image_url:
         newModelForm.imageUrl.trim() ||
-        'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80',
+        getPollinationsModelRenderUrl(newModelForm.name),
     };
 
     const updated = saveDynamicProduct(newProduct);
@@ -1079,7 +1088,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
               >
                 <Printer className="w-4 h-4 text-emerald-600" />
                 <span>Printers Live</span>
-                {currentPrinter.status === 'printing' && (
+                {currentPrinter?.status === 'printing' && (
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 )}
               </button>
@@ -1721,7 +1730,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 </div>
               </div>
 
-              {deviceSubTab === 'add' ? (
+              {deviceSubTab === 'add' || !currentPrinter ? (
                 <div className="space-y-5">
                   {/* Add Device Hero Card (QR Scan + Bind Device) */}
                   <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
@@ -2725,7 +2734,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
           >
             <div className="relative">
               <Printer className="w-6 h-6" />
-              {currentPrinter.status === 'printing' && (
+              {currentPrinter?.status === 'printing' && (
                 <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white animate-pulse" />
               )}
             </div>
@@ -3595,7 +3604,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
             name,
             description: 'Custom AI Generated 3D Print',
             category_slug: 'customized',
-            image_url: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80',
+            image_url: getPollinationsModelRenderUrl(name),
             price_inr: 499,
             print_time: '2h 15m',
             filament_type: 'PLA+ / PETG',
@@ -3741,22 +3750,37 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         </div>
       )}
 
-      {/* Bambu Handy Feature Modals */}
-      <SkipObjectsModal
-        open={isSkipModalOpen}
-        onClose={() => setIsSkipModalOpen(false)}
-        printer={currentPrinter}
-        onToggleSkipObject={handleToggleSkipObject}
-      />
-      <HmsDiagnosticsModal
-        open={isHmsModalOpen}
-        onClose={() => setIsHmsModalOpen(false)}
-        printer={currentPrinter}
-        alerts={hmsAlerts}
-        onResolveAlert={handleResolveHmsAlert}
-        onScanTelemetry={handleScanTelemetryForHms}
-        onAddAiAlert={handleAddAiHmsAlert}
-      />
+      {currentPrinter && (
+        <>
+          <SkipObjectsModal
+            open={isSkipModalOpen}
+            onClose={() => setIsSkipModalOpen(false)}
+            printer={currentPrinter}
+            onToggleSkipObject={handleToggleSkipObject}
+          />
+          <HmsDiagnosticsModal
+            open={isHmsModalOpen}
+            onClose={() => setIsHmsModalOpen(false)}
+            printer={currentPrinter}
+            alerts={hmsAlerts}
+            onResolveAlert={handleResolveHmsAlert}
+            onScanTelemetry={handleScanTelemetryForHms}
+            onAddAiAlert={handleAddAiHmsAlert}
+          />
+          <CalibrationModal
+            open={isCalibrationModalOpen}
+            onClose={() => setIsCalibrationModalOpen(false)}
+            printer={currentPrinter}
+            onCalibrationComplete={handleCalibrationComplete}
+          />
+          <MakerPrintProfileModal
+            product={profilePrintProduct}
+            printer={currentPrinter}
+            onClose={() => setProfilePrintProduct(null)}
+            onStartPrint={handleProfilePrintStart}
+          />
+        </>
+      )}
       <TimelapseSdCardModal
         open={isTimelapseModalOpen}
         onClose={() => setIsTimelapseModalOpen(false)}
@@ -3764,23 +3788,11 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         onReprintFile={handleReprintTimelapseClip}
         onDeleteClip={handleDeleteTimelapse}
       />
-      <CalibrationModal
-        open={isCalibrationModalOpen}
-        onClose={() => setIsCalibrationModalOpen(false)}
-        printer={currentPrinter}
-        onCalibrationComplete={handleCalibrationComplete}
-      />
       <NotificationPrefsModal
         open={isNotifPrefsOpen}
         onClose={() => setIsNotifPrefsOpen(false)}
         prefs={notifPrefs}
         onChangePrefs={setNotifPrefs}
-      />
-      <MakerPrintProfileModal
-        product={profilePrintProduct}
-        printer={currentPrinter}
-        onClose={() => setProfilePrintProduct(null)}
-        onStartPrint={handleProfilePrintStart}
       />
       <ShoppingCartModal
         open={isCartOpen}

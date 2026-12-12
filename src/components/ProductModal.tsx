@@ -38,7 +38,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).src =
-                'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80';
+                `https://image.pollinations.ai/prompt/${encodeURIComponent(`3d printed ${product.name}`)}?width=600&height=400&nologo=true`;
             }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />

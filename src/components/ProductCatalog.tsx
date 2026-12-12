@@ -54,12 +54,12 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                 {/* Image */}
                 <div className="product-img-wrap" onClick={() => onSelectProduct(product)}>
                   <img
-                    src={product.image_url || 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=400&h=300&fit=crop'}
+                    src={product.image_url || `https://image.pollinations.ai/prompt/${encodeURIComponent(`3d printed ${product.name}`)}?width=600&height=400&nologo=true`}
                     alt={product.name}
                     className="product-img"
                     loading="lazy"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=400&h=300&fit=crop';
+                      (e.target as HTMLImageElement).style.opacity = '0.2';
                     }}
                   />
                   <div className="product-img-overlay" />

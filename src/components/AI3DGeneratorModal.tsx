@@ -599,9 +599,8 @@ M84 ; Disable Stepper Motors
                       alt={result.title}
                       className="w-full h-full object-contain sm:object-cover transition-transform duration-700 hover:scale-105"
                       onError={(e) => {
-                        // Fallback to high quality unsplash 3d print image
                         (e.currentTarget as HTMLImageElement).src =
-                          'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80';
+                          `https://image.pollinations.ai/prompt/${encodeURIComponent(`3d printed ${result.title} studio photo`)}?width=600&height=400&nologo=true`;
                       }}
                     />
                   </div>
