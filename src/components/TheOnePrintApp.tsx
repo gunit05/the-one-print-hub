@@ -61,7 +61,7 @@ import {
   MakerPrintProfileModal,
   ShoppingCartModal,
   RealPrinterConnectModal,
-} from './BambuHandyModules';
+} from './PrinterStudioModules';
 import {
   fetchRealPrinterStatus,
   sendRealPrinterCommand,
@@ -919,7 +919,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
     setProfilePrintProduct(null);
     setActiveTab('devices');
     setPrintSuccessToast(
-      `1-Tap Print started: "${prod.name}" (${profile.label}, ${profile.timeFormatted}, AMS A${amsSlot})! +25 Maker Pts`
+      `1-Tap Print started: "${prod.name}" (${profile.label}, ${profile.timeFormatted}, Slot A${amsSlot})! +25 Maker Pts`
     );
     setTimeout(() => setPrintSuccessToast(null), 5000);
   };
@@ -1296,7 +1296,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                   <div className="lg:col-span-6 space-y-4">
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold tracking-wide">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span>LIVE 3D LAB • 500MM/S COREXY PRECISION</span>
+                      <span>LIVE 3D LAB • HIGH-SPEED PRECISION</span>
                     </div>
 
                     <h1 className="text-2xl sm:text-4xl font-black text-slate-900 leading-tight tracking-tight">
@@ -1304,7 +1304,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                     </h1>
 
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
-                      High-speed remote 3D printing lab. Print fitness gear, bespoke gym accessories, viral collectibles, functional CAD parts, and generate custom models via Open-Source AI.
+                      High-speed remote 3D printing studio. Print fitness gear, custom accessories, collectibles, functional parts, and design models with AI.
                     </p>
 
                     {/* Quick Action CTAs */}
@@ -2377,7 +2377,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Layers className="w-4 h-4 text-emerald-600" />
-                  <h4 className="font-bold text-sm text-slate-900">AMS 4-Slot Material System</h4>
+                  <h4 className="font-bold text-sm text-slate-900">4-Slot Filament Hub</h4>
                   <span className="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold inline-flex items-center gap-1">
                     <Droplets className="w-3 h-3" /> {currentPrinter.amsHumidity ?? 16}% RH • Dry
                   </span>
@@ -2638,7 +2638,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                         NEW
                       </span>
                     </span>
-                    <span className="text-[11px] text-slate-400">Generate 3D prints, OpenSCAD code & G-code from prompt</span>
+                    <span className="text-[11px] text-slate-400">Create custom 3D prints & 3D previews from a prompt</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -2672,7 +2672,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                   </div>
                   <div>
                     <span className="font-semibold text-sm text-slate-800 block">3D Printing Academy</span>
-                    <span className="text-[11px] text-slate-400">Slicing optimization & troubleshooting guides</span>
+                    <span className="text-[11px] text-slate-400">Smart print setup & troubleshooting guides</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -2706,7 +2706,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                   </div>
                   <div>
                     <span className="font-semibold text-sm text-slate-800 block">App Feature Lab</span>
-                    <span className="text-[11px] text-slate-400">AI spaghetti detection, auto bed mesh</span>
+                    <span className="text-[11px] text-slate-400">Smart print failure detection & auto bed leveling</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -3065,7 +3065,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
                 <Layers className="w-4 h-4 text-emerald-600" />
-                Configure AMS Slot {editingAmsSlot.slot}
+                Configure Filament Slot {editingAmsSlot.slot}
               </h3>
               <button onClick={() => setEditingAmsSlot(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
                 <X className="w-4 h-4" />
@@ -3531,7 +3531,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                   desc: 'Dry hygroscopic filaments (PETG/TPU) for 6h at 55°C. Set retraction speed to 30 mm/s with 0.8mm distance.',
                 },
                 {
-                  title: 'Input Shaping & Resonance Compensation',
+                  title: 'Vibration Smoothing',
                   desc: 'Run internal accelerometer frequency sweeps to calibrate resonance compensation filters for sharp ringing-free corners.',
                 },
               ].map((g, i) => (
@@ -3592,7 +3592,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
             <div className="space-y-3">
               {[
                 { title: 'AI Spaghetti & Failure Detection', enabled: true },
-                { title: 'First Layer Lidar Scan Auto-Pause', enabled: true },
+                { title: 'First Layer Smart Check', enabled: true },
                 { title: 'Auto Timelapse Video Compilation', enabled: true },
                 { title: 'Remote Power Off via Smart Plug', enabled: false },
               ].map((f, i) => (

@@ -986,10 +986,10 @@ export const MakerPrintProfileModal: React.FC<MakerPrintProfileModalProps> = ({
           </div>
         </div>
 
-        {/* AMS Slot Mapping */}
+        {/* Filament Slot Mapping */}
         <div className="space-y-1.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-            AMS Filament Mapping
+            Filament Slot Mapping
           </span>
           <div className="grid grid-cols-4 gap-2">
             {printer.ams.map((slot) => (
@@ -1363,20 +1363,20 @@ export const RealPrinterConnectModal: React.FC<RealPrinterConnectModalProps> = (
     name:
       name.trim() ||
       (protocol === 'usb_serial'
-        ? 'USB Direct Printer'
+        ? 'USB Printer'
         : protocol === 'octoprint'
-        ? 'OctoPrint Printer'
+        ? 'Network Printer'
         : protocol === 'lan_bridge'
-        ? 'LAN CoreXY Printer'
-        : 'Klipper Printer'),
+        ? 'Hub Printer'
+        : 'Wi-Fi Printer'),
     model:
       protocol === 'usb_serial'
-        ? 'USB Serial 3D Printer'
+        ? 'USB Connected Printer'
         : protocol === 'octoprint'
-        ? 'OctoPrint Connected'
+        ? 'Network Print Server'
         : protocol === 'lan_bridge'
-        ? 'LAN CoreXY Connected'
-        : 'Klipper / Moonraker',
+        ? 'Local Hub Printer'
+        : 'Wi-Fi Smart Printer',
     ipAddress: ipOrUrl.trim() || 'localhost',
     protocol,
     endpointUrl: ipOrUrl.trim(),
@@ -1476,9 +1476,9 @@ export const RealPrinterConnectModal: React.FC<RealPrinterConnectModalProps> = (
               <Cable className="w-4 h-4 text-emerald-600" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-sm">Connect Real 3D Printer</h3>
+              <h3 className="font-bold text-slate-900 text-sm">Add 3D Printer</h3>
               <p className="text-[11px] text-slate-500">
-                Link physical hardware via Wi-Fi, USB Cable, or Local Bridge
+                Connect your printer via Wi-Fi, USB Cable, or Local Hub
               </p>
             </div>
           </div>
@@ -1490,13 +1490,13 @@ export const RealPrinterConnectModal: React.FC<RealPrinterConnectModalProps> = (
           </button>
         </div>
 
-        {/* Protocol Picker */}
+        {/* Connection Method Picker */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {[
-            { id: 'moonraker' as const, label: 'Klipper', sub: 'Moonraker', icon: Wifi },
-            { id: 'octoprint' as const, label: 'OctoPrint', sub: 'REST API', icon: Server },
-            { id: 'usb_serial' as const, label: 'USB Cable', sub: 'Direct Serial', icon: Usb },
-            { id: 'lan_bridge' as const, label: 'LAN Bridge', sub: 'CoreXY MQTT', icon: Cable },
+            { id: 'moonraker' as const, label: 'Wi-Fi', sub: 'Direct IP', icon: Wifi },
+            { id: 'octoprint' as const, label: 'Print Server', sub: 'Access Key', icon: Server },
+            { id: 'usb_serial' as const, label: 'USB Cable', sub: 'Direct Plug', icon: Usb },
+            { id: 'lan_bridge' as const, label: 'Local Hub', sub: 'Access Code', icon: Cable },
           ].map((p) => {
             const Icon = p.icon;
             return (
@@ -1538,19 +1538,19 @@ export const RealPrinterConnectModal: React.FC<RealPrinterConnectModalProps> = (
                 Plug your 3D printer into your computer via USB cable.
                 {!isWebSerialSupported() && (
                   <span className="text-red-600 font-bold block mt-1">
-                    Note: Use Chrome or Edge desktop for USB serial access.
+                    Note: Please use Chrome or Edge on desktop for USB connection.
                   </span>
                 )}
               </p>
               <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">Baud Rate</label>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">Connection Speed</label>
                 <select
                   value={baudRate}
                   onChange={(e) => setBaudRate(Number(e.target.value))}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
                 >
-                  <option value={115200}>115200 (Standard)</option>
-                  <option value={250000}>250000 (High-Speed Marlin)</option>
+                  <option value={115200}>Standard Speed</option>
+                  <option value={250000}>High Speed</option>
                 </select>
               </div>
             </div>
@@ -1559,8 +1559,8 @@ export const RealPrinterConnectModal: React.FC<RealPrinterConnectModalProps> = (
               <div>
                 <label className="text-[11px] font-bold text-slate-700 block mb-1">
                   {protocol === 'lan_bridge'
-                    ? 'Bridge URL (run: node server/printer-bridge.mjs)'
-                    : 'Printer IP or URL'}
+                    ? 'Local Hub Address'
+                    : 'Printer Address (IP)'}
                 </label>
                 <input
                   required
@@ -1580,10 +1580,10 @@ export const RealPrinterConnectModal: React.FC<RealPrinterConnectModalProps> = (
               {(protocol === 'octoprint' || protocol === 'lan_bridge') && (
                 <div>
                   <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                    {protocol === 'octoprint' ? 'OctoPrint Access Key' : 'Printer LAN Access Code'}
+                    {protocol === 'octoprint' ? 'Server Access Key' : 'Printer Access Code'}
                   </label>
                   <input
-                    placeholder={protocol === 'octoprint' ? 'Paste OctoPrint Key' : '8-digit LAN Access Code'}
+                    placeholder={protocol === 'octoprint' ? 'Paste Access Key' : '8-digit Access Code'}
                     value={accessCode}
                     onChange={(e) => setAccessCode(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"

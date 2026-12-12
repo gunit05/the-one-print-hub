@@ -635,7 +635,7 @@ export async function queryFreeAiHmsDiagnosis(
     steps: [
       `Inspect ${printer.name} hotend (${printer.nozzleTemp}°C) and extruder gear tension.`,
       'Verify build plate cleanliness and run Auto Bed Leveling from Calibration.',
-      'Check AMS PTFE tube path for friction or tangled filament.',
+      'Check filament guide tube for friction or tangles.',
     ],
   };
 }

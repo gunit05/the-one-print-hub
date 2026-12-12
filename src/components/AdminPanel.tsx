@@ -85,7 +85,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       } else {
         const { error } = await supabase.from('products').insert([payload]);
         if (error) throw error;
-        showFeedback('success', `Product "${payload.name}" added to Supabase!`);
+        showFeedback('success', `Product "${payload.name}" saved!`);
       }
 
       setShowProductForm(false);
@@ -175,7 +175,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         .from('site_settings')
         .upsert([{ key: 'site_info', value: settingsForm }]);
       if (error) throw error;
-      showFeedback('success', 'Site settings saved to Supabase!');
+      showFeedback('success', 'Site settings saved!');
       onRefresh();
     } catch (err: unknown) {
       showFeedback('error', err instanceof Error ? err.message : 'Save failed');
@@ -418,7 +418,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
               <Database style={{ width: '12px', height: '12px', color: '#60606e' }} />
               <span style={{ fontSize: '0.65rem', fontFamily: 'var(--font-mono)', color: '#60606e' }}>
-                SUPABASE
+                CLOUD SYNC
               </span>
             </div>
             <div style={{ fontSize: '0.65rem', fontFamily: 'var(--font-mono)', color: dbStatus.connected ? '#ffffff' : '#555562' }}>
@@ -574,7 +574,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     Products
                   </h1>
                   <p style={{ fontSize: '0.78rem', color: '#60606e', fontFamily: 'var(--font-mono)', marginTop: '4px' }}>
-                    {products.length} items • {dbStatus.connected ? 'Supabase' : 'Local Data'}
+                    {products.length} items • {dbStatus.connected ? 'Cloud Synced' : 'Local Data'}
                   </p>
                 </div>
                 <button
@@ -1053,7 +1053,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 Site Settings
               </h1>
               <p style={{ fontSize: '0.78rem', color: '#60606e', fontFamily: 'var(--font-mono)', marginBottom: '28px' }}>
-                These settings are saved to Supabase and dynamically update the website.
+                These settings are saved and dynamically update the website.
               </p>
 
               <div style={{ background: '#0a0a0d', border: '1px solid #1e1e26', borderRadius: '16px', padding: '24px' }}>
@@ -1121,7 +1121,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   }}
                 >
                   <Save style={{ width: '15px', height: '15px' }} />
-                  {loading ? 'Saving to Supabase...' : 'Save Settings'}
+                  {loading ? 'Saving...' : 'Save Settings'}
                 </button>
               </div>
             </div>

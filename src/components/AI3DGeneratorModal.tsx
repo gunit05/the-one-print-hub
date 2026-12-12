@@ -211,7 +211,7 @@ export const AI3DGeneratorModal: React.FC<AI3DGeneratorModalProps> = ({
     setGenerationStep('Interpreting text prompt & parametric features...');
 
     setTimeout(() => {
-      setGenerationStep('Synthesizing OpenSCAD CSG mathematical solid...');
+      setGenerationStep('Building 3D geometry & print layout...');
     }, 600);
 
     setTimeout(() => {
