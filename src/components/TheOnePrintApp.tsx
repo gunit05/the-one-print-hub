@@ -44,6 +44,7 @@ import {
   Award,
   Droplets,
   RefreshCw,
+  ShoppingCart,
 } from 'lucide-react';
 import { Product, Category, UserProfile, SiteSettings } from '../types';
 import { SupabaseStatus } from '../lib/supabase';
@@ -58,6 +59,7 @@ import {
   CalibrationModal,
   NotificationPrefsModal,
   MakerPrintProfileModal,
+  ShoppingCartModal,
 } from './BambuHandyModules';
 import {
   DynamicPrinter,
@@ -69,6 +71,8 @@ import {
   NotificationPrefs,
   MakerStats,
   DynamicPrintProfile,
+  CartItem,
+  StoreItem,
   loadDynamicProducts,
   saveDynamicProduct,
   deleteDynamicProduct,
@@ -82,6 +86,7 @@ import {
   loadBrowsingHistory,
   logBrowsingHistory,
   loadDynamicOrders,
+  saveDynamicOrder,
   loadHmsAlerts,
   saveHmsAlerts,
   loadTimelapses,
@@ -90,6 +95,9 @@ import {
   saveNotificationPrefs,
   loadMakerStats,
   saveMakerStats,
+  loadCart,
+  saveCart,
+  getStoreHardwareCatalog,
   generatePlateObjectsForModel,
   buildDynamicHmsFromTelemetry,
   getPollinationsModelRenderUrl,
@@ -131,8 +139,8 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   onSelectProduct,
   onOrderProduct,
 }) => {
-  // Navigation Tabs: 'models' | 'devices' | 'me'
-  const [activeTab, setActiveTab] = useState<'models' | 'devices' | 'me'>('models');
+  // Navigation Tabs: 'models' | 'shop' | 'devices' | 'me'
+  const [activeTab, setActiveTab] = useState<'models' | 'shop' | 'devices' | 'me'>('models');
 
   // Sub-tabs in Models
   const [modelFilter, setModelFilter] = useState<string>(selectedCategory === 'all' ? 'foryou' : selectedCategory);
@@ -196,6 +204,14 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   const [isCalibrationModalOpen, setIsCalibrationModalOpen] = useState<boolean>(false);
   const [isNotifPrefsOpen, setIsNotifPrefsOpen] = useState<boolean>(false);
   const [profilePrintProduct, setProfilePrintProduct] = useState<Product | null>(null);
+
+  // Shopping Platform & Cart State
+  const [cart, setCart] = useState<CartItem[]>(() => loadCart());
+  const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
+  const [shopCategory, setShopCategory] = useState<'all' | 'filaments' | 'printers' | 'accessories' | 'prints'>('all');
+  const [shopSearch, setShopSearch] = useState<string>('');
+  const [shopSort, setShopSort] = useState<'featured' | 'price_asc' | 'price_desc'>('featured');
+  const [storeHardware] = useState<StoreItem[]>(() => getStoreHardwareCatalog());
 
   // Temperature dialog & AMS config
   const [tempModal, setTempModal] = useState<{ open: boolean; target: 'nozzle' | 'bed'; currentTarget: number }>({
@@ -480,6 +496,93 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   useEffect(() => {
     saveMakerStats(makerStats);
   }, [makerStats]);
+
+  useEffect(() => {
+    saveCart(cart);
+  }, [cart]);
+
+  const handleAddToCart = (item: Omit<CartItem, 'quantity'>) => {
+    setCart((prev) => {
+      const existing = prev.find((c) => c.id === item.id);
+      if (existing) {
+        return prev.map((c) => (c.id === item.id ? { ...c, quantity: c.quantity + 1 } : c));
+      }
+      return [...prev, { ...item, quantity: 1 }];
+    });
+    setPrintSuccessToast(`🛒 Added "${item.name}" to your cart!`);
+    setTimeout(() => setPrintSuccessToast(null), 3000);
+  };
+
+  const handleUpdateCartQty = (id: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((c) => (c.id === id ? { ...c, quantity: c.quantity + delta } : c))
+        .filter((c) => c.quantity > 0)
+    );
+  };
+
+  const handleRemoveCartItem = (id: string) => {
+    setCart((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const handleCheckoutCart = (details: {
+    fullName: string;
+    phone: string;
+    address: string;
+    city: string;
+    state: string;
+    pincode: string;
+    paymentMethod: 'UPI' | 'COD';
+    useRewards: boolean;
+    discountInr: number;
+    pointsUsed: number;
+  }) => {
+    let latestOrders = dynamicOrders;
+    cart.forEach((item, idx) => {
+      const newOrder: DynamicOrder = {
+        id: `TOPH-${Date.now()}-${idx}`,
+        productId: item.id,
+        productName: item.name,
+        productImage: item.image_url,
+        quantity: item.quantity,
+        material: item.variant,
+        colorName: item.variant.split('•')[0].trim(),
+        colorHex: '#10B981',
+        infill: 20,
+        pricePerUnit: item.price_inr,
+        totalPrice: item.price_inr * item.quantity - (idx === 0 ? details.discountInr : 0),
+        shippingAddress: {
+          fullName: details.fullName,
+          phone: details.phone,
+          address: details.address,
+          city: details.city,
+          state: details.state,
+          pincode: details.pincode,
+        },
+        paymentMethod: details.paymentMethod,
+        paymentStatus: details.paymentMethod === 'UPI' ? 'Paid' : 'Cash on Delivery',
+        orderStatus: 'Order Placed',
+        createdAt: 'Just now',
+        trackingNumber: `IND-3D-${String(Date.now()).slice(-6)}`,
+      };
+      latestOrders = saveDynamicOrder(newOrder);
+    });
+    setDynamicOrders(latestOrders);
+    if (details.pointsUsed > 0) {
+      setMakerStats((prev) => ({
+        ...prev,
+        points: Math.max(0, prev.points - details.pointsUsed),
+      }));
+    }
+    setCart([]);
+    setIsCartOpen(false);
+    setIsOrdersModalOpen(true);
+    try {
+      confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+    } catch {}
+    setPrintSuccessToast('🎉 Order placed! Track your shipment in My Orders.');
+    setTimeout(() => setPrintSuccessToast(null), 5000);
+  };
 
   const handleToggleSkipObject = (objectId: string) => {
     setPrinters((prev) =>
@@ -862,7 +965,19 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 }`}
               >
                 <Box className="w-4 h-4 text-emerald-600" />
-                <span>3D Drops & Store</span>
+                <span>Models</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('shop')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  activeTab === 'shop'
+                    ? 'bg-white text-emerald-700 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <ShoppingBag className="w-4 h-4 text-emerald-600" />
+                <span>Shop</span>
               </button>
 
               <button
@@ -903,6 +1018,20 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
               >
                 <Sparkles className="w-4 h-4 text-white" />
                 <span className="text-white font-bold">AI 3D Studio</span>
+              </button>
+
+              {/* Shopping Cart Button */}
+              <button
+                onClick={() => setIsCartOpen(true)}
+                className="relative p-2 sm:p-2.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-xl transition cursor-pointer border border-slate-200"
+                title="Shopping Cart"
+              >
+                <ShoppingCart className="w-4 h-4 text-slate-700" />
+                {cart.length > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-[9px] font-black text-white flex items-center justify-center shadow-xs">
+                    {cart.reduce((s, i) => s + i.quantity, 0)}
+                  </span>
+                )}
               </button>
 
               {/* My Orders Button */}
@@ -1226,6 +1355,22 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                             <span>{makerStats.boostedProductIds.includes(product.id) ? 'Boosted' : 'Boost'}</span>
                           </button>
                           <button
+                            onClick={() =>
+                              handleAddToCart({
+                                id: product.id,
+                                name: product.name,
+                                image_url: product.image_url,
+                                price_inr: product.price_inr,
+                                variant: product.filament_type,
+                                category: product.category_slug,
+                              })
+                            }
+                            className="p-2 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 rounded-xl text-xs transition cursor-pointer border border-slate-200"
+                            title="Add to Cart"
+                          >
+                            <ShoppingCart className="w-3.5 h-3.5" />
+                          </button>
+                          <button
                             onClick={() => setCheckoutProduct(product)}
                             className="py-2 px-3 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
                             title="Instant Shopping Checkout & Address Order"
@@ -1246,6 +1391,208 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* =========================================================================
+            TAB 1B: SHOP (Full E-Commerce Storefront: Printers, Filaments & Prints)
+            ========================================================================= */}
+        {activeTab === 'shop' && (
+          <div className="flex-1 pb-28 md:pb-12 bg-[#F8F9FA] w-full">
+            <div className="bg-white border-b border-slate-200/80 py-4">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
+                {/* Store Header & Cart CTA */}
+                <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 rounded-2xl p-4 sm:p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">
+                      The One Official Store
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-black mt-1">
+                      3D Printers, Filaments, Plates & Custom Prints
+                    </h2>
+                    <p className="text-xs text-emerald-50">
+                      Free delivery above ₹999 • Redeem your {makerStats.points} Creator Points in cart
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setIsCartOpen(true)}
+                    className="px-4 py-2.5 bg-white text-emerald-700 hover:bg-emerald-50 rounded-xl text-xs font-extrabold flex items-center gap-2 shadow-sm cursor-pointer self-start sm:self-center"
+                  >
+                    <ShoppingCart className="w-4 h-4" />
+                    <span>View Cart ({cart.reduce((s, i) => s + i.quantity, 0)})</span>
+                  </button>
+                </div>
+
+                {/* Search + Sort + Category Pills */}
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={shopSearch}
+                      onChange={(e) => setShopSearch(e.target.value)}
+                      placeholder="Search filaments, printers, nozzles, build plates..."
+                      className="w-full pl-10 pr-4 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                    />
+                  </div>
+                  <select
+                    value={shopSort}
+                    onChange={(e) => setShopSort(e.target.value as 'featured' | 'price_asc' | 'price_desc')}
+                    className="px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 cursor-pointer"
+                  >
+                    <option value="featured">Sort: Featured</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar text-xs font-medium pb-1">
+                  {[
+                    { id: 'all' as const, label: '🛍️ All Store' },
+                    { id: 'filaments' as const, label: '🧵 Filaments & Spools' },
+                    { id: 'printers' as const, label: '🖨️ 3D Printers' },
+                    { id: 'accessories' as const, label: '🔧 Plates & Nozzles' },
+                    { id: 'prints' as const, label: '✨ 3D Printed Drops' },
+                  ].map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => setShopCategory(c.id)}
+                      className={`whitespace-nowrap px-3.5 py-1.5 rounded-full transition cursor-pointer ${
+                        shopCategory === c.id
+                          ? 'bg-emerald-600 text-white font-bold shadow-sm'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Store Grid */}
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {[
+                  ...storeHardware.map((item) => ({
+                    id: item.id,
+                    name: item.name,
+                    description: item.description,
+                    category: item.category,
+                    price_inr: item.price_inr,
+                    mrp_inr: item.mrp_inr,
+                    rating: item.rating,
+                    deliveryEta: item.deliveryEta,
+                    variant: item.variant,
+                    image_url: item.image_url,
+                    rawProduct: null as Product | null,
+                  })),
+                  ...dynamicProducts.map((p) => ({
+                    id: p.id,
+                    name: p.name,
+                    description: p.description,
+                    category: 'prints' as const,
+                    price_inr: p.price_inr,
+                    mrp_inr: Math.round(p.price_inr * 1.25),
+                    rating: 4.9,
+                    deliveryEta: '2–3 Days',
+                    variant: p.filament_type,
+                    image_url: p.image_url,
+                    rawProduct: p,
+                  })),
+                ]
+                  .filter((item) => shopCategory === 'all' || item.category === shopCategory)
+                  .filter(
+                    (item) =>
+                      !shopSearch.trim() ||
+                      item.name.toLowerCase().includes(shopSearch.toLowerCase()) ||
+                      item.description.toLowerCase().includes(shopSearch.toLowerCase())
+                  )
+                  .sort((a, b) =>
+                    shopSort === 'price_asc'
+                      ? a.price_inr - b.price_inr
+                      : shopSort === 'price_desc'
+                      ? b.price_inr - a.price_inr
+                      : 0
+                  )
+                  .map((item) => {
+                    const discountPct = Math.round(((item.mrp_inr - item.price_inr) / item.mrp_inr) * 100);
+                    return (
+                      <div
+                        key={item.id}
+                        className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="relative h-44 bg-slate-100 overflow-hidden">
+                            <img
+                              src={item.image_url}
+                              alt={item.name}
+                              className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                            />
+                            <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold">
+                              {discountPct}% OFF
+                            </span>
+                            <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-white/95 text-slate-800 text-[10px] font-bold shadow-xs">
+                              ★ {item.rating}
+                            </span>
+                          </div>
+                          <div className="p-3.5 space-y-1.5">
+                            <div className="flex items-center justify-between text-[10px] text-slate-500 font-semibold">
+                              <span className="uppercase text-emerald-700">{item.category}</span>
+                              <span>Arrives {item.deliveryEta}</span>
+                            </div>
+                            <h4 className="font-bold text-sm text-slate-900 line-clamp-1">{item.name}</h4>
+                            <p className="text-xs text-slate-500 line-clamp-2">{item.description}</p>
+                            <div className="flex items-baseline gap-2 pt-1">
+                              <span className="text-base font-black text-slate-900">
+                                ₹{item.price_inr.toLocaleString('en-IN')}
+                              </span>
+                              <span className="text-xs text-slate-400 line-through">
+                                ₹{item.mrp_inr.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="p-3.5 pt-0 flex items-center gap-2">
+                          <button
+                            onClick={() =>
+                              handleAddToCart({
+                                id: item.id,
+                                name: item.name,
+                                image_url: item.image_url,
+                                price_inr: item.price_inr,
+                                variant: item.variant,
+                                category: item.category,
+                              })
+                            }
+                            className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                          >
+                            <ShoppingCart className="w-3.5 h-3.5" />
+                            <span>Add to Cart</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              handleAddToCart({
+                                id: item.id,
+                                name: item.name,
+                                image_url: item.image_url,
+                                price_inr: item.price_inr,
+                                variant: item.variant,
+                                category: item.category,
+                              });
+                              setIsCartOpen(true);
+                            }}
+                            className="py-2 px-3 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold cursor-pointer transition"
+                          >
+                            Buy Now
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
               </div>
             </div>
           </div>
@@ -1981,22 +2328,24 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </button>
 
-              {/* Settings / Cloud DB */}
-              <button
-                onClick={onOpenDbModal}
-                className="w-full p-4 flex items-center justify-between hover:bg-slate-50 transition text-left cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-                    <Settings className="w-4 h-4 text-slate-600" />
+              {/* Cloud Sync Status (Admin Only) */}
+              {isAdmin && (
+                <button
+                  onClick={onOpenDbModal}
+                  className="w-full p-4 flex items-center justify-between hover:bg-slate-50 transition text-left cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+                      <Settings className="w-4 h-4 text-slate-600" />
+                    </div>
+                    <div>
+                      <span className="font-semibold text-sm text-slate-800 block">Cloud Sync Status</span>
+                      <span className="text-[11px] text-slate-400">Check account & device sync</span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="font-semibold text-sm text-slate-800 block">Settings & Cloud DB</span>
-                    <span className="text-[11px] text-slate-400">Configure Supabase connection & cloud sync</span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
-              </button>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </button>
+              )}
 
               {/* Admin Panel (If Admin) */}
               {isAdmin && (
@@ -2054,6 +2403,16 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
           >
             <Box className="w-6 h-6" />
             <span className="text-[11px]">Models</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('shop')}
+            className={`flex flex-col items-center gap-1 transition cursor-pointer ${
+              activeTab === 'shop' ? 'text-emerald-600 font-bold' : 'text-slate-400 hover:text-slate-600'
+            }`}
+          >
+            <ShoppingBag className="w-6 h-6" />
+            <span className="text-[11px]">Shop</span>
           </button>
 
           <button
@@ -3117,6 +3476,15 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         printer={currentPrinter}
         onClose={() => setProfilePrintProduct(null)}
         onStartPrint={handleProfilePrintStart}
+      />
+      <ShoppingCartModal
+        open={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        cart={cart}
+        makerPoints={makerStats.points}
+        onUpdateQty={handleUpdateCartQty}
+        onRemoveItem={handleRemoveCartItem}
+        onCheckoutCart={handleCheckoutCart}
       />
     </div>
   );

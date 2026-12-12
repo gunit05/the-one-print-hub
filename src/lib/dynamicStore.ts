@@ -73,6 +73,30 @@ export interface MakerStats {
   boostedProductIds: string[];
 }
 
+export interface CartItem {
+  id: string;
+  name: string;
+  image_url: string;
+  price_inr: number;
+  quantity: number;
+  variant: string;
+  category: string;
+}
+
+export interface StoreItem {
+  id: string;
+  name: string;
+  description: string;
+  category: 'filaments' | 'printers' | 'accessories';
+  price_inr: number;
+  mrp_inr: number;
+  rating: number;
+  stock: number;
+  deliveryEta: string;
+  variant: string;
+  image_url: string;
+}
+
 export interface DynamicPrinter {
   id: string;
   name: string;
@@ -391,6 +415,7 @@ const STORAGE_KEYS = {
   TIMELAPSES: 'the_one_dynamic_timelapses',
   NOTIF_PREFS: 'the_one_dynamic_notif_prefs',
   MAKER_STATS: 'the_one_dynamic_maker_stats',
+  CART: 'the_one_dynamic_cart',
 };
 
 // Safe localStorage wrapper
@@ -694,6 +719,110 @@ export function loadMakerStats(): MakerStats {
 
 export function saveMakerStats(stats: MakerStats): void {
   setLocalStorage(STORAGE_KEYS.MAKER_STATS, stats);
+}
+
+export function loadCart(): CartItem[] {
+  return getLocalStorage<CartItem[]>(STORAGE_KEYS.CART, []);
+}
+
+export function saveCart(items: CartItem[]): void {
+  setLocalStorage(STORAGE_KEYS.CART, items);
+}
+
+export function getStoreHardwareCatalog(): StoreItem[] {
+  return [
+    {
+      id: 'store-pla-pro-emerald',
+      name: 'High-Speed Matte PLA Spool (1kg)',
+      description: 'Tangle-free 1.75mm filament spool with crisp matte finish and fast cooling.',
+      category: 'filaments',
+      price_inr: 1199,
+      mrp_inr: 1499,
+      rating: 4.9,
+      stock: 24,
+      deliveryEta: 'Tomorrow',
+      variant: 'Emerald Green • 1kg',
+      image_url: getPollinationsModelRenderUrl('3d printer filament spool emerald green matte 1kg studio product photo'),
+    },
+    {
+      id: 'store-silk-gold',
+      name: 'Dual-Tone Silk PLA Spool (1kg)',
+      description: 'Glossy metallic sheen filament ideal for statues, vases, and display collectibles.',
+      category: 'filaments',
+      price_inr: 1399,
+      mrp_inr: 1799,
+      rating: 4.8,
+      stock: 16,
+      deliveryEta: '2 Days',
+      variant: 'Imperial Gold • 1kg',
+      image_url: getPollinationsModelRenderUrl('3d printer silk gold filament spool product photography'),
+    },
+    {
+      id: 'store-petg-carbon',
+      name: 'Tough PETG Carbon Fiber Spool (1kg)',
+      description: 'High-strength heat-resistant material for brackets, drones, and functional parts.',
+      category: 'filaments',
+      price_inr: 1899,
+      mrp_inr: 2299,
+      rating: 4.9,
+      stock: 9,
+      deliveryEta: '2 Days',
+      variant: 'Charcoal Black • 1kg',
+      image_url: getPollinationsModelRenderUrl('black carbon fiber 3d printer filament spool clean white background'),
+    },
+    {
+      id: 'store-printer-corexy',
+      name: 'The One Pro CoreXY 3D Printer + 4-Slot Color Box',
+      description: 'Enclosed high-speed 500mm/s printer with live camera, auto bed leveling, and 4-color printing.',
+      category: 'printers',
+      price_inr: 54999,
+      mrp_inr: 64999,
+      rating: 4.9,
+      stock: 5,
+      deliveryEta: '3–4 Days',
+      variant: 'Combo (Printer + 4-Slot Box)',
+      image_url: getPollinationsModelRenderUrl('modern enclosed corexy 3d printer with 4 spool multi color box studio photo'),
+    },
+    {
+      id: 'store-printer-mini',
+      name: 'The One Compact A1 Mini 3D Printer',
+      description: 'Quiet desktop 3D printer with quick-swap nozzle and plug-and-play setup.',
+      category: 'printers',
+      price_inr: 24999,
+      mrp_inr: 29999,
+      rating: 4.8,
+      stock: 11,
+      deliveryEta: '2–3 Days',
+      variant: 'Standard Edition',
+      image_url: getPollinationsModelRenderUrl('compact modern desktop 3d printer white and silver studio product photo'),
+    },
+    {
+      id: 'store-build-plate',
+      name: 'Double-Sided Textured Magnetic Build Plate',
+      description: 'Spring steel flexible sheet for effortless print removal and strong first-layer grip.',
+      category: 'accessories',
+      price_inr: 1699,
+      mrp_inr: 2199,
+      rating: 4.9,
+      stock: 19,
+      deliveryEta: 'Tomorrow',
+      variant: '256 × 256 mm',
+      image_url: getPollinationsModelRenderUrl('black textured magnetic 3d printer build plate sheet studio photo'),
+    },
+    {
+      id: 'store-nozzle-kit',
+      name: 'Hardened Steel Quick-Swap Nozzle Set (0.4mm + 0.6mm)',
+      description: 'Wear-resistant nozzles built for carbon fiber, glow, and high-speed printing.',
+      category: 'accessories',
+      price_inr: 1299,
+      mrp_inr: 1599,
+      rating: 4.7,
+      stock: 30,
+      deliveryEta: 'Tomorrow',
+      variant: '0.4mm + 0.6mm Pack',
+      image_url: getPollinationsModelRenderUrl('hardened steel 3d printer hotend nozzle kit studio product photo'),
+    },
+  ];
 }
 
 // ============================================================================
