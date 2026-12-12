@@ -130,6 +130,7 @@ interface TheOnePrintAppProps {
 export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   settings,
   categories,
+  products: propProducts,
   selectedCategory,
   onSelectCategory,
   userProfile,
@@ -151,8 +152,20 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   const [modelFilter, setModelFilter] = useState<string>(selectedCategory === 'all' ? 'foryou' : selectedCategory);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  // 1. DYNAMIC PRODUCTS & CATALOG
+  // 1. DYNAMIC PRODUCTS & CATALOG (synced with Supabase + LocalStorage)
   const [dynamicProducts, setDynamicProducts] = useState<Product[]>(() => loadDynamicProducts());
+
+  useEffect(() => {
+    if (propProducts && propProducts.length > 0) {
+      setDynamicProducts((prev) => {
+        const map = new Map(prev.map((p) => [p.id, p]));
+        for (const p of propProducts) {
+          if (!map.has(p.id)) map.set(p.id, p);
+        }
+        return Array.from(map.values());
+      });
+    }
+  }, [propProducts]);
   const [isUploadModelModalOpen, setIsUploadModelModalOpen] = useState<boolean>(false);
   const [newModelForm, setNewModelForm] = useState({
     name: '',
@@ -1299,7 +1312,8 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                         onClick={() => {
                           const quoteModal = document.getElementById('custom-quote');
                           if (quoteModal) quoteModal.scrollIntoView({ behavior: 'smooth' });
-                          else onOrderProduct(dynamicProducts[0]);
+                          else if (dynamicProducts[0]) onOrderProduct(dynamicProducts[0]);
+                          else setIsAiModalOpen(true);
                         }}
                         className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-2 cursor-pointer"
                       >
@@ -1357,6 +1371,29 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 <span className="text-xs text-slate-500">{filteredProducts.length} models ready to print</span>
               </div>
 
+              {filteredProducts.length === 0 ? (
+                <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-3 shadow-xs">
+                  <Box className="w-10 h-10 text-emerald-500 mx-auto" />
+                  <h3 className="text-base font-extrabold text-slate-900">No 3D Models Yet</h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto">
+                    Upload your own 3D model or generate one from a text prompt using AI 3D Studio.
+                  </p>
+                  <div className="flex items-center justify-center gap-2 pt-1">
+                    <button
+                      onClick={() => setIsUploadModelModalOpen(true)}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      + Add Model
+                    </button>
+                    <button
+                      onClick={() => setIsAiModalOpen(true)}
+                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      AI 3D Studio
+                    </button>
+                  </div>
+                </div>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
                 {filteredProducts.map((product) => {
                   const isLiked = favoriteIds.includes(product.id);
@@ -1371,6 +1408,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                           src={product.image_url}
                           alt={product.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src = getPollinationsModelRenderUrl(product.name);
+                          }}
                         />
 
                         {/* Top Left: Print Time & Filament (Clean light badge with crisp dark text) */}
@@ -1490,6 +1530,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                   );
                 })}
               </div>
+              )}
             </div>
           </div>
         )}
@@ -1572,6 +1613,29 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
 
             {/* Store Grid */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+              {storeHardware.length === 0 && dynamicProducts.length === 0 ? (
+                <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-3 shadow-xs">
+                  <ShoppingBag className="w-10 h-10 text-emerald-500 mx-auto" />
+                  <h3 className="text-base font-extrabold text-slate-900">Store Catalog is Empty</h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto">
+                    Add a 3D model or create one with AI 3D Studio to list it in your store right away.
+                  </p>
+                  <div className="flex items-center justify-center gap-2 pt-1">
+                    <button
+                      onClick={() => setIsUploadModelModalOpen(true)}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      + Add Product
+                    </button>
+                    <button
+                      onClick={() => setIsAiModalOpen(true)}
+                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      AI 3D Studio
+                    </button>
+                  </div>
+                </div>
+              ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {[
                   ...storeHardware.map((item) => ({
@@ -1692,6 +1756,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                     );
                   })}
               </div>
+              )}
             </div>
           </div>
         )}
