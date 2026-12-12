@@ -596,6 +596,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   const handleAddRealPrinter = (newPrinter: DynamicPrinter) => {
     setPrinters((prev) => [newPrinter, ...prev]);
     setActivePrinterId(newPrinter.id);
+    setDeviceSubTab('list');
     setActiveTab('devices');
     setPrintSuccessToast(`🔌 Connected real printer: "${newPrinter.name}"`);
     setTimeout(() => setPrintSuccessToast(null), 4500);
@@ -1040,7 +1041,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans flex flex-col w-full antialiased">
       {/* Toast Alert */}
       {printSuccessToast && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[220] bg-emerald-600 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 animate-bounce">
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[220] bg-emerald-600 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 animate-bounce">
           <CheckCircle2 className="w-5 h-5 text-white flex-shrink-0" />
           <span className="font-semibold text-xs sm:text-sm text-white">{printSuccessToast}</span>
         </div>
@@ -3288,6 +3289,8 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                   const updated = [...printers, newP];
                   setPrinters(updated);
                   setActivePrinterId(newP.id);
+                  setDeviceSubTab('list');
+                  setActiveTab('devices');
                   setIsQrModalOpen(false);
                   setPrintSuccessToast(`Device bound: "${newP.name}" connected!`);
                   setTimeout(() => setPrintSuccessToast(null), 4000);
