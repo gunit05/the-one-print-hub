@@ -2602,7 +2602,13 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 </div>
               </div>
               <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                TIER 2
+                {makerStats.points >= 500
+                  ? 'TIER 3'
+                  : makerStats.points >= 200
+                  ? 'TIER 2'
+                  : makerStats.points > 0
+                  ? 'TIER 1'
+                  : 'STARTER'}
               </span>
             </div>
 

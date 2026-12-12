@@ -430,11 +430,17 @@ export function saveNotificationPrefs(prefs: NotificationPrefs): void {
 }
 
 export function loadMakerStats(): MakerStats {
-  return getLocalStorage<MakerStats>(STORAGE_KEYS.MAKER_STATS, {
+  const stats = getLocalStorage<MakerStats>(STORAGE_KEYS.MAKER_STATS, {
     points: 0,
     boostsRemaining: 3,
     boostedProductIds: [],
   });
+  if (stats.points >= 240 && stats.boostedProductIds.length === 0) {
+    const clean = { points: 0, boostsRemaining: 3, boostedProductIds: [] };
+    setLocalStorage(STORAGE_KEYS.MAKER_STATS, clean);
+    return clean;
+  }
+  return stats;
 }
 
 export function saveMakerStats(stats: MakerStats): void {

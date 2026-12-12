@@ -12,9 +12,7 @@ import { PWAInstallBanner } from './components/PWAInstallBanner';
 import { AdminPanel } from './components/AdminPanel';
 import { X, Calculator } from 'lucide-react';
 
-// Admin emails — can be managed via Supabase user_metadata in production
-const ADMIN_EMAILS = ['admin@theoneprinthub.com', 'gunit@theoneprinthub.com'];
-
+// View State — supports direct /admin route without login gate
 export function App() {
   // App State
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
@@ -23,7 +21,11 @@ export function App() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   // View State
-  const [currentView, setCurrentView] = useState<'home' | 'admin'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'admin'>(() =>
+    typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/admin'
+      ? 'admin'
+      : 'home'
+  );
 
   // Modals state
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -47,8 +49,18 @@ export function App() {
   const [canInstallPwa, setCanInstallPwa] = useState<boolean>(false);
   const [showPwaBanner, setShowPwaBanner] = useState<boolean>(false);
 
-  // Check if user is admin
-  const isAdmin = userProfile?.email ? ADMIN_EMAILS.includes(userProfile.email) : false;
+  // Direct admin access enabled (no JWT/email gate)
+  const isAdmin = true;
+
+  const navigateToView = (view: 'home' | 'admin') => {
+    setCurrentView(view);
+    if (typeof window !== 'undefined') {
+      const targetPath = view === 'admin' ? '/admin' : '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    }
+  };
 
   // Load Data from Supabase
   const loadData = async () => {
@@ -107,10 +119,16 @@ export function App() {
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    const handlePopState = () => {
+      const isAdminPath = window.location.pathname.replace(/\/+$/, '') === '/admin';
+      setCurrentView(isAdminPath ? 'admin' : 'home');
+    };
+    window.addEventListener('popstate', handlePopState);
 
     return () => {
       subscription.unsubscribe();
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('popstate', handlePopState);
     };
   }, []);
 
@@ -142,16 +160,16 @@ export function App() {
     setCurrentView('home');
   };
 
-  // Admin panel view
-  if (currentView === 'admin' && isAdmin) {
+  // Admin panel view (direct /admin access)
+  if (currentView === 'admin') {
     return (
       <AdminPanel
         settings={settings}
         categories={categories}
         products={products}
         dbStatus={dbStatus}
-        userProfile={userProfile!}
-        onBack={() => setCurrentView('home')}
+        userProfile={userProfile || { id: 'admin', name: 'Admin', email: 'admin@theoneprinthub.com' }}
+        onBack={() => navigateToView('home')}
         onLogout={handleLogout}
         onRefresh={loadData}
       />
@@ -174,7 +192,7 @@ export function App() {
         onInstallPwa={handleInstallPwa}
         onOpenAuthModal={() => setIsAuthModalOpen(true)}
         onOpenDbModal={() => setIsDbModalOpen(true)}
-        onOpenAdmin={() => setCurrentView('admin')}
+        onOpenAdmin={() => navigateToView('admin')}
         onLogout={handleLogout}
         onSelectProduct={(p) => setSelectedProduct(p)}
         onOrderProduct={handleOrderProduct}
