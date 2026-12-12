@@ -31,6 +31,10 @@ import {
   Minus,
   Award,
   Truck,
+  Wifi,
+  Usb,
+  Cable,
+  Server,
 } from 'lucide-react';
 import {
   DynamicPrinter,
@@ -44,6 +48,12 @@ import {
   generatePlateObjectsForModel,
   queryFreeAiHmsDiagnosis,
 } from '../lib/dynamicStore';
+import {
+  PrinterProtocol,
+  connectUsbSerialPrinter,
+  fetchRealPrinterStatus,
+  isWebSerialSupported,
+} from '../lib/realPrinterClient';
 import { Product } from '../types';
 
 // ============================================================================
@@ -1317,6 +1327,340 @@ export const ShoppingCartModal: React.FC<ShoppingCartModalProps> = ({
             </div>
           </form>
         )}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// 9. CONNECT REAL 3D PRINTER MODAL (Klipper / OctoPrint / USB / LAN Bridge)
+// ============================================================================
+interface RealPrinterConnectModalProps {
+  open: boolean;
+  onClose: () => void;
+  onAddPrinter: (printer: DynamicPrinter) => void;
+}
+
+export const RealPrinterConnectModal: React.FC<RealPrinterConnectModalProps> = ({
+  open,
+  onClose,
+  onAddPrinter,
+}) => {
+  const [protocol, setProtocol] = useState<PrinterProtocol>('moonraker');
+  const [name, setName] = useState('');
+  const [ipOrUrl, setIpOrUrl] = useState('');
+  const [accessCode, setAccessCode] = useState('');
+  const [serialNumber, setSerialNumber] = useState('');
+  const [webcamUrl, setWebcamUrl] = useState('');
+  const [baudRate, setBaudRate] = useState(115200);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  if (!open) return null;
+
+  const buildCandidate = (id: string): DynamicPrinter => ({
+    id,
+    name:
+      name.trim() ||
+      (protocol === 'usb_serial'
+        ? 'USB Direct Printer'
+        : protocol === 'octoprint'
+        ? 'OctoPrint Printer'
+        : protocol === 'lan_bridge'
+        ? 'LAN CoreXY Printer'
+        : 'Klipper Printer'),
+    model:
+      protocol === 'usb_serial'
+        ? 'USB Serial 3D Printer'
+        : protocol === 'octoprint'
+        ? 'OctoPrint Connected'
+        : protocol === 'lan_bridge'
+        ? 'LAN CoreXY Connected'
+        : 'Klipper / Moonraker',
+    ipAddress: ipOrUrl.trim() || 'localhost',
+    protocol,
+    endpointUrl: ipOrUrl.trim(),
+    accessCode: accessCode.trim() || undefined,
+    serialNumber: serialNumber.trim() || undefined,
+    webcamUrl: webcamUrl.trim() || undefined,
+    isRealHardware: true,
+    status: 'idle',
+    nozzleTemp: 25,
+    targetNozzleTemp: 0,
+    bedTemp: 24,
+    targetBedTemp: 0,
+    chamberTemp: 25,
+    fanSpeed: 0,
+    auxFanSpeed: 0,
+    chamberFanSpeed: 0,
+    speedMode: 'standard',
+    chamberLight: true,
+    amsHumidity: 18,
+    amsAutoRefill: true,
+    timelapseEnabled: true,
+    connectionMode: 'lan',
+    cameraQuality: 'HD',
+    axisPosition: { x: 0, y: 0, z: 0, homed: false },
+    ams: [
+      { slot: 1, material: 'PLA', colorName: 'Slot 1', colorHex: '#F8FAFC', percentage: 100, brand: 'Loaded' },
+      { slot: 2, material: 'PETG', colorName: 'Slot 2', colorHex: '#10B981', percentage: 100, brand: 'Loaded' },
+      { slot: 3, material: 'PLA', colorName: 'Slot 3', colorHex: '#1E293B', percentage: 100, brand: 'Loaded' },
+      { slot: 4, material: 'TPU', colorName: 'Slot 4', colorHex: '#F59E0B', percentage: 100, brand: 'Loaded' },
+    ],
+  });
+
+  const handleTestAndConnect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTesting(true);
+    setTestResult(null);
+    const newId = `real-${Date.now()}`;
+
+    if (protocol === 'usb_serial') {
+      const usbRes = await connectUsbSerialPrinter(newId, baudRate);
+      setTesting(false);
+      if (!usbRes.ok) {
+        setTestResult({ ok: false, msg: usbRes.error || 'USB connection failed' });
+        return;
+      }
+      onAddPrinter(buildCandidate(newId));
+      onClose();
+      return;
+    }
+
+    if (protocol === 'lan_bridge') {
+      const bridgeBase = (ipOrUrl.trim() || 'http://localhost:8787').replace(/\/+$/, '');
+      try {
+        await fetch(`${bridgeBase}/api/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: newId,
+            ip: serialNumber ? ipOrUrl.trim() : ipOrUrl.trim(),
+            accessCode: accessCode.trim(),
+            serial: serialNumber.trim(),
+          }),
+        });
+      } catch {
+        // Handled by status check below
+      }
+    }
+
+    const candidate = buildCandidate(newId);
+    const live = await fetchRealPrinterStatus(candidate);
+    setTesting(false);
+
+    if (live.online) {
+      onAddPrinter({
+        ...candidate,
+        status: live.status,
+        nozzleTemp: live.nozzleTemp,
+        targetNozzleTemp: live.targetNozzleTemp,
+        bedTemp: live.bedTemp,
+        targetBedTemp: live.targetBedTemp,
+      });
+      onClose();
+    } else {
+      setTestResult({
+        ok: false,
+        msg: live.error || 'Could not reach printer. Check IP/URL & CORS or save offline to retry.',
+      });
+    }
+  };
+
+  const handleSaveOffline = () => {
+    const newId = `real-${Date.now()}`;
+    onAddPrinter({
+      ...buildCandidate(newId),
+      status: 'offline',
+      lastConnectionError: 'Waiting for printer connection',
+    });
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+              <Cable className="w-4 h-4 text-emerald-600" />
+            </div>
+            <div>
+              <h3 className="font-bold text-slate-900 text-sm">Connect Real 3D Printer</h3>
+              <p className="text-[11px] text-slate-500">
+                Link physical hardware via Wi-Fi, USB Cable, or Local Bridge
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Protocol Picker */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {[
+            { id: 'moonraker' as const, label: 'Klipper', sub: 'Moonraker', icon: Wifi },
+            { id: 'octoprint' as const, label: 'OctoPrint', sub: 'REST API', icon: Server },
+            { id: 'usb_serial' as const, label: 'USB Cable', sub: 'Direct Serial', icon: Usb },
+            { id: 'lan_bridge' as const, label: 'LAN Bridge', sub: 'CoreXY MQTT', icon: Cable },
+          ].map((p) => {
+            const Icon = p.icon;
+            return (
+              <button
+                type="button"
+                key={p.id}
+                onClick={() => {
+                  setProtocol(p.id);
+                  setTestResult(null);
+                }}
+                className={`p-2.5 rounded-2xl border text-center transition cursor-pointer ${
+                  protocol === p.id
+                    ? 'bg-emerald-50 border-emerald-500 text-emerald-900 shadow-xs'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
+                }`}
+              >
+                <Icon className="w-4 h-4 mx-auto mb-1 text-emerald-600" />
+                <span className="text-xs font-bold block">{p.label}</span>
+                <span className="text-[10px] text-slate-500">{p.sub}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <form onSubmit={handleTestAndConnect} className="space-y-3">
+          <div>
+            <label className="text-[11px] font-bold text-slate-700 block mb-1">Printer Name</label>
+            <input
+              placeholder="e.g. My Workshop CoreXY"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+            />
+          </div>
+
+          {protocol === 'usb_serial' ? (
+            <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2">
+              <p className="text-[11px] text-slate-600">
+                Plug your 3D printer into your computer via USB cable.
+                {!isWebSerialSupported() && (
+                  <span className="text-red-600 font-bold block mt-1">
+                    Note: Use Chrome or Edge desktop for USB serial access.
+                  </span>
+                )}
+              </p>
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">Baud Rate</label>
+                <select
+                  value={baudRate}
+                  onChange={(e) => setBaudRate(Number(e.target.value))}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                >
+                  <option value={115200}>115200 (Standard)</option>
+                  <option value={250000}>250000 (High-Speed Marlin)</option>
+                </select>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                  {protocol === 'lan_bridge'
+                    ? 'Bridge URL (run: node server/printer-bridge.mjs)'
+                    : 'Printer IP or URL'}
+                </label>
+                <input
+                  required
+                  placeholder={
+                    protocol === 'moonraker'
+                      ? 'http://192.168.1.50:7125'
+                      : protocol === 'octoprint'
+                      ? 'http://192.168.1.55:5000'
+                      : 'http://localhost:8787'
+                  }
+                  value={ipOrUrl}
+                  onChange={(e) => setIpOrUrl(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+
+              {(protocol === 'octoprint' || protocol === 'lan_bridge') && (
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                    {protocol === 'octoprint' ? 'OctoPrint Access Key' : 'Printer LAN Access Code'}
+                  </label>
+                  <input
+                    placeholder={protocol === 'octoprint' ? 'Paste OctoPrint Key' : '8-digit LAN Access Code'}
+                    value={accessCode}
+                    onChange={(e) => setAccessCode(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                  />
+                </div>
+              )}
+
+              {protocol === 'lan_bridge' && (
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                    Printer Serial Number
+                  </label>
+                  <input
+                    placeholder="e.g. 01P00A3B..."
+                    value={serialNumber}
+                    onChange={(e) => setSerialNumber(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                  Live Camera Stream URL (Optional)
+                </label>
+                <input
+                  placeholder="e.g. http://192.168.1.50/webcam/?action=stream"
+                  value={webcamUrl}
+                  onChange={(e) => setWebcamUrl(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+            </>
+          )}
+
+          {testResult && (
+            <div
+              className={`p-3 rounded-xl text-xs border ${
+                testResult.ok
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-amber-50 border-amber-200 text-amber-800'
+              }`}
+            >
+              {testResult.msg}
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 pt-1">
+            {testResult && !testResult.ok && (
+              <button
+                type="button"
+                onClick={handleSaveOffline}
+                className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold cursor-pointer"
+              >
+                Save Anyway
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={testing}
+              className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md"
+            >
+              {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Cable className="w-4 h-4" />}
+              {protocol === 'usb_serial' ? 'Select USB Port & Connect' : 'Test & Connect Printer'}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

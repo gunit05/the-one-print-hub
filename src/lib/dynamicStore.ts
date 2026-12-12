@@ -102,6 +102,13 @@ export interface DynamicPrinter {
   name: string;
   model: string;
   ipAddress?: string;
+  protocol?: 'simulated' | 'moonraker' | 'octoprint' | 'usb_serial' | 'lan_bridge';
+  endpointUrl?: string;
+  accessCode?: string;
+  serialNumber?: string;
+  webcamUrl?: string;
+  isRealHardware?: boolean;
+  lastConnectionError?: string;
   status: 'printing' | 'idle' | 'paused' | 'offline';
   nozzleTemp: number;
   targetNozzleTemp: number;
@@ -442,12 +449,7 @@ function setLocalStorage<T>(key: string, value: T): void {
 // ============================================================================
 
 export function loadDynamicProducts(): Product[] {
-  const stored = getLocalStorage<Product[] | null>(STORAGE_KEYS.PRODUCTS, null);
-  if (!stored || stored.length === 0) {
-    setLocalStorage(STORAGE_KEYS.PRODUCTS, REAL_INITIAL_PRODUCTS);
-    return REAL_INITIAL_PRODUCTS;
-  }
-  return stored;
+  return getLocalStorage<Product[]>(STORAGE_KEYS.PRODUCTS, []);
 }
 
 export function saveDynamicProduct(product: Product): Product[] {
@@ -476,12 +478,7 @@ export function deleteDynamicProduct(id: string): Product[] {
 // ============================================================================
 
 export function loadDynamicPrinters(): DynamicPrinter[] {
-  const stored = getLocalStorage<DynamicPrinter[] | null>(STORAGE_KEYS.PRINTERS, null);
-  if (!stored || stored.length === 0) {
-    setLocalStorage(STORAGE_KEYS.PRINTERS, REAL_INITIAL_PRINTERS);
-    return REAL_INITIAL_PRINTERS;
-  }
-  return stored;
+  return getLocalStorage<DynamicPrinter[]>(STORAGE_KEYS.PRINTERS, []);
 }
 
 export function saveDynamicPrinters(printers: DynamicPrinter[]): void {
@@ -493,38 +490,7 @@ export function saveDynamicPrinters(printers: DynamicPrinter[]): void {
 // ============================================================================
 
 export function loadPrintHistory(): PrintHistoryItem[] {
-  return getLocalStorage<PrintHistoryItem[]>(STORAGE_KEYS.HISTORY, [
-    {
-      id: 'hist-1',
-      printerName: 'The One Lab CoreXY',
-      modelName: 'Aerodynamic Plane Glider',
-      durationFormatted: '25 min',
-      filamentUsedGrams: 5.2,
-      status: 'Completed',
-      timestamp: 'Today, 11:20 AM',
-      filamentType: 'PLA+ White',
-    },
-    {
-      id: 'hist-2',
-      printerName: 'The One Precision P1S #2',
-      modelName: '20KG Kettlebell Keychain',
-      durationFormatted: '1h 12m',
-      filamentUsedGrams: 22.4,
-      status: 'Completed',
-      timestamp: 'Yesterday, 3:45 PM',
-      filamentType: 'Matte Charcoal PLA',
-    },
-    {
-      id: 'hist-3',
-      printerName: 'The One Lab CoreXY',
-      modelName: 'Spiral Voronoi Vase (Sample)',
-      durationFormatted: '3h 15m',
-      filamentUsedGrams: 64.0,
-      status: 'Completed',
-      timestamp: 'Oct 23, 2026',
-      filamentType: 'Emerald PETG',
-    },
-  ]);
+  return getLocalStorage<PrintHistoryItem[]>(STORAGE_KEYS.HISTORY, []);
 }
 
 export function recordPrintHistory(item: Omit<PrintHistoryItem, 'id'>): PrintHistoryItem[] {
@@ -547,7 +513,7 @@ export function clearPrintHistory(): void {
 // ============================================================================
 
 export function loadFavorites(): string[] {
-  return getLocalStorage<string[]>(STORAGE_KEYS.FAVORITES, ['prod-glider', 'prod-kettlebell']);
+  return getLocalStorage<string[]>(STORAGE_KEYS.FAVORITES, []);
 }
 
 export function toggleDynamicFavorite(productId: string): string[] {
@@ -567,7 +533,7 @@ export function toggleDynamicFavorite(productId: string): string[] {
 // ============================================================================
 
 export function loadBrowsingHistory(): string[] {
-  return getLocalStorage<string[]>(STORAGE_KEYS.BROWSING, ['prod-glider', 'prod-charizard']);
+  return getLocalStorage<string[]>(STORAGE_KEYS.BROWSING, []);
 }
 
 export function logBrowsingHistory(productId: string): string[] {
@@ -582,36 +548,7 @@ export function logBrowsingHistory(productId: string): string[] {
 // ============================================================================
 
 export function loadDynamicInquiries(): AdminInquiry[] {
-  return getLocalStorage<AdminInquiry[]>(STORAGE_KEYS.INQUIRIES, [
-    {
-      id: 'inq-seed-1',
-      customer_name: 'Rahul Sharma',
-      contact: '+91 98234 56789',
-      category_slug: 'customized',
-      service_type: 'Custom 3D Print Quote',
-      filament_choice: 'Matte PLA',
-      layer_resolution: '0.16mm',
-      infill_percentage: 20,
-      model_link_or_details: 'Architectural Building Prototype (1:100 Scale)',
-      estimated_price: 1250,
-      status: 'pending',
-      created_at: new Date(Date.now() - 3600000 * 4).toISOString(),
-    },
-    {
-      id: 'inq-seed-2',
-      customer_name: 'Ananya Verma',
-      contact: '+91 97123 45678',
-      category_slug: 'organizers',
-      service_type: 'Custom 3D Print Quote',
-      filament_choice: 'PETG-CF',
-      layer_resolution: '0.12mm',
-      infill_percentage: 30,
-      model_link_or_details: 'Custom Camera Rig Clamp Mount for Sony FX3',
-      estimated_price: 850,
-      status: 'contacted',
-      created_at: new Date(Date.now() - 3600000 * 24).toISOString(),
-    },
-  ]);
+  return getLocalStorage<AdminInquiry[]>(STORAGE_KEYS.INQUIRIES, []);
 }
 
 export function recordDynamicInquiry(data: InquiryFormData): AdminInquiry {
@@ -631,34 +568,7 @@ export function recordDynamicInquiry(data: InquiryFormData): AdminInquiry {
 // ============================================================================
 
 export function loadDynamicOrders(): DynamicOrder[] {
-  return getLocalStorage<DynamicOrder[]>(STORAGE_KEYS.ORDERS, [
-    {
-      id: 'TOPH-78219',
-      productId: 'prod-dumbbell',
-      productName: 'Hex Pro Gym Dumbbell & Desk Organizer',
-      productImage: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?auto=format&fit=crop&w=800&q=80',
-      quantity: 1,
-      material: 'Matte Charcoal Black & Emerald PLA',
-      colorName: 'Charcoal Black',
-      colorHex: '#1E293B',
-      infill: 35,
-      pricePerUnit: 349,
-      totalPrice: 349,
-      shippingAddress: {
-        fullName: 'Vikram Malhotra',
-        phone: '+91 98765 43210',
-        address: 'Flat 402, Sunshine Heights, MG Road',
-        city: 'Panaji',
-        state: 'Goa',
-        pincode: '403001',
-      },
-      paymentMethod: 'UPI',
-      paymentStatus: 'Paid',
-      orderStatus: 'Printing',
-      createdAt: 'Today, 2:15 PM',
-      trackingNumber: 'IND-3D-948271',
-    },
-  ]);
+  return getLocalStorage<DynamicOrder[]>(STORAGE_KEYS.ORDERS, []);
 }
 
 export function saveDynamicOrder(order: DynamicOrder): DynamicOrder[] {
@@ -711,7 +621,7 @@ export function saveNotificationPrefs(prefs: NotificationPrefs): void {
 
 export function loadMakerStats(): MakerStats {
   return getLocalStorage<MakerStats>(STORAGE_KEYS.MAKER_STATS, {
-    points: 240,
+    points: 0,
     boostsRemaining: 3,
     boostedProductIds: [],
   });

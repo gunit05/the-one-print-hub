@@ -60,7 +60,12 @@ import {
   NotificationPrefsModal,
   MakerPrintProfileModal,
   ShoppingCartModal,
+  RealPrinterConnectModal,
 } from './BambuHandyModules';
+import {
+  fetchRealPrinterStatus,
+  sendRealPrinterCommand,
+} from '../lib/realPrinterClient';
 import {
   DynamicPrinter,
   DynamicAmsSlot,
@@ -204,6 +209,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   const [isCalibrationModalOpen, setIsCalibrationModalOpen] = useState<boolean>(false);
   const [isNotifPrefsOpen, setIsNotifPrefsOpen] = useState<boolean>(false);
   const [profilePrintProduct, setProfilePrintProduct] = useState<Product | null>(null);
+  const [isRealPrinterModalOpen, setIsRealPrinterModalOpen] = useState<boolean>(false);
+  const [deviceSubTab, setDeviceSubTab] = useState<'list' | 'add'>('list');
+  const [activeGuideId, setActiveGuideId] = useState<string | null>(null);
 
   // Shopping Platform & Cart State
   const [cart, setCart] = useState<CartItem[]>(() => loadCart());
@@ -369,6 +377,11 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
 
   // Printer control actions
   const handleTogglePrinterPlay = () => {
+    if (currentPrinter.isRealHardware) {
+      sendRealPrinterCommand(currentPrinter, {
+        type: currentPrinter.status === 'printing' ? 'pause' : 'resume',
+      });
+    }
     setPrinters((prev) =>
       prev.map((p) => {
         if (p.id === activePrinterId) {
@@ -396,6 +409,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         setPrintHistory(updated);
       }
 
+      if (currentPrinter.isRealHardware) {
+        sendRealPrinterCommand(currentPrinter, { type: 'stop' });
+      }
       setPrinters((prev) =>
         prev.map((p) => {
           if (p.id === activePrinterId) {
@@ -427,6 +443,12 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
 
   // Set temperatures
   const handleApplyTemperature = (val: number) => {
+    if (currentPrinter.isRealHardware) {
+      sendRealPrinterCommand(currentPrinter, {
+        type: tempModal.target === 'nozzle' ? 'set_nozzle' : 'set_bed',
+        temp: val,
+      });
+    }
     setPrinters((prev) =>
       prev.map((p) => {
         if (p.id === activePrinterId) {
@@ -500,6 +522,61 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   useEffect(() => {
     saveCart(cart);
   }, [cart]);
+
+  // Real Hardware Printer Live Polling (every 3 seconds for real printers)
+  useEffect(() => {
+    const hasReal = printers.some((p) => p.isRealHardware);
+    if (!hasReal) return;
+
+    const poll = async () => {
+      for (const p of printers) {
+        if (!p.isRealHardware) continue;
+        const live = await fetchRealPrinterStatus(p);
+        setPrinters((prev) =>
+          prev.map((item) => {
+            if (item.id !== p.id) return item;
+            return {
+              ...item,
+              status: live.status,
+              nozzleTemp: live.nozzleTemp,
+              targetNozzleTemp: live.targetNozzleTemp,
+              bedTemp: live.bedTemp,
+              targetBedTemp: live.targetBedTemp,
+              fanSpeed: live.fanSpeed ?? item.fanSpeed,
+              lastConnectionError: live.error,
+              currentJob:
+                live.status === 'printing' || live.status === 'paused'
+                  ? {
+                      id: item.currentJob?.id || 'real-job',
+                      name: live.jobName || item.currentJob?.name || 'Active Print',
+                      imageUrl: item.currentJob?.imageUrl,
+                      progress: live.progress ?? item.currentJob?.progress ?? 0,
+                      elapsedSeconds: live.elapsedSeconds ?? item.currentJob?.elapsedSeconds ?? 0,
+                      totalSeconds: item.currentJob?.totalSeconds ?? 3600,
+                      layerCurrent: item.currentJob?.layerCurrent ?? 1,
+                      layerTotal: item.currentJob?.layerTotal ?? 100,
+                      filamentGrams: item.currentJob?.filamentGrams ?? 0,
+                      startedAt: item.currentJob?.startedAt || 'Live',
+                    }
+                  : undefined,
+            };
+          })
+        );
+      }
+    };
+
+    poll();
+    const timer = setInterval(poll, 3000);
+    return () => clearInterval(timer);
+  }, [printers.filter((p) => p.isRealHardware).map((p) => p.id).join(',')]);
+
+  const handleAddRealPrinter = (newPrinter: DynamicPrinter) => {
+    setPrinters((prev) => [newPrinter, ...prev]);
+    setActivePrinterId(newPrinter.id);
+    setActiveTab('devices');
+    setPrintSuccessToast(`🔌 Connected real printer: "${newPrinter.name}"`);
+    setTimeout(() => setPrintSuccessToast(null), 4500);
+  };
 
   const handleAddToCart = (item: Omit<CartItem, 'quantity'>) => {
     setCart((prev) => {
@@ -629,6 +706,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   };
 
   const handleJogAxis = (axis: 'x' | 'y' | 'z', delta: number) => {
+    if (currentPrinter.isRealHardware) {
+      sendRealPrinterCommand(currentPrinter, { type: 'jog', axis, delta });
+    }
     setPrinters((prev) =>
       prev.map((p) => {
         if (p.id !== activePrinterId) return p;
@@ -640,6 +720,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   };
 
   const handleHomeAll = () => {
+    if (currentPrinter.isRealHardware) {
+      sendRealPrinterCommand(currentPrinter, { type: 'home' });
+    }
     setPrinters((prev) =>
       prev.map((p) =>
         p.id === activePrinterId
@@ -653,6 +736,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
 
   const handleExtrudeAction = (action: 'extrude' | 'retract' | 'load' | 'unload') => {
     if (currentPrinter.nozzleTemp < 170) {
+      if (currentPrinter.isRealHardware) {
+        sendRealPrinterCommand(currentPrinter, { type: 'stop' });
+      }
       setPrinters((prev) =>
         prev.map((p) => (p.id === activePrinterId ? { ...p, targetNozzleTemp: 220 } : p))
       );
@@ -665,6 +751,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   };
 
   const handleFanChange = (channel: 'part' | 'aux' | 'chamber', value: number) => {
+    if (currentPrinter.isRealHardware && channel === 'part') {
+      sendRealPrinterCommand(currentPrinter, { type: 'set_fan', speedPct: value });
+    }
     setPrinters((prev) =>
       prev.map((p) => {
         if (p.id !== activePrinterId) return p;
@@ -1604,7 +1693,219 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         {activeTab === 'devices' && (
           <div className="flex-1 pb-28 md:pb-12 bg-[#F8F9FA] py-6 w-full">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-              {/* Device Switcher Card */}
+              {/* Devices Sub-Tabs: My Printers | Add Device */}
+              <div className="flex items-center justify-between bg-white rounded-2xl border border-slate-200 p-1.5 shadow-xs">
+                <div className="flex items-center gap-1 flex-1">
+                  <button
+                    onClick={() => setDeviceSubTab('list')}
+                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                      deviceSubTab === 'list'
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>My Devices ({printers.length})</span>
+                  </button>
+                  <button
+                    onClick={() => setDeviceSubTab('add')}
+                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                      deviceSubTab === 'add'
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Device</span>
+                  </button>
+                </div>
+              </div>
+
+              {deviceSubTab === 'add' ? (
+                <div className="space-y-5">
+                  {/* Add Device Hero Card (QR Scan + Bind Device) */}
+                  <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
+                    <div>
+                      <h2 className="text-xl font-black text-slate-900">Add Device</h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Scan the QR code on the device screen or connect via Wi-Fi / USB
+                      </p>
+                    </div>
+
+                    {/* Visual QR Scanner Illustration */}
+                    <div className="relative bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-center gap-6 overflow-hidden">
+                      <div className="w-28 h-24 rounded-xl bg-slate-700/80 border border-slate-600 flex flex-col items-center justify-center p-2 shadow-inner">
+                        <QrCode className="w-12 h-12 text-white" />
+                        <span className="text-[9px] text-slate-300 mt-1 font-mono">PRINTER SCREEN</span>
+                      </div>
+
+                      <div className="relative w-32 h-40 rounded-2xl bg-slate-950 border-2 border-slate-600 flex items-center justify-center shadow-2xl">
+                        <div className="w-20 h-20 rounded-xl border-2 border-emerald-400 flex items-center justify-center relative">
+                          <QrCode className="w-12 h-12 text-emerald-400/80" />
+                          <div className="absolute inset-x-1 top-1/2 h-0.5 bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse" />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Bind Device & Scan QR Buttons */}
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <button
+                        onClick={() => setIsRealPrinterModalOpen(true)}
+                        className="flex-1 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-extrabold text-sm shadow-md shadow-emerald-600/20 transition cursor-pointer flex items-center justify-center gap-2"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Bind Device</span>
+                      </button>
+                      <button
+                        onClick={() => setIsQrModalOpen(true)}
+                        className="py-3.5 px-5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-2xl font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2 border border-slate-200"
+                      >
+                        <QrCode className="w-4 h-4 text-emerald-600" />
+                        <span>Scan QR / Enter PIN</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Quick Start Guide */}
+                  <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div>
+                      <h3 className="text-base font-extrabold text-slate-900">Quick Start Guide</h3>
+                      <p className="text-xs text-slate-500">From Setup to Your First Print</p>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {[
+                        {
+                          id: 'corexy-pro',
+                          name: 'The One CoreXY Pro',
+                          img: getPollinationsModelRenderUrl('enclosed modern black silver corexy 3d printer studio photo'),
+                          steps: [
+                            'Unbox and remove the 3 red bed-locking screws inside the chamber.',
+                            'Attach the spool holder or 4-slot filament box at the back.',
+                            'Power on and scan the screen QR code or connect via Wi-Fi IP.',
+                            'Run Auto Bed Leveling once before your first print.',
+                          ],
+                        },
+                        {
+                          id: 'corexy-s1',
+                          name: 'The One Studio S1',
+                          img: getPollinationsModelRenderUrl('sleek enclosed 3d printer with glass door studio photo'),
+                          steps: [
+                            'Remove protective foam from the print head and linear rails.',
+                            'Connect the power cable and turn on the rear power switch.',
+                            'Connect to your Wi-Fi network and tap Bind Device above.',
+                            'Load PLA filament and start a 15-minute test print.',
+                          ],
+                        },
+                        {
+                          id: 'a1-compact',
+                          name: 'The One Compact A1',
+                          img: getPollinationsModelRenderUrl('compact desktop open frame 3d printer white silver studio photo'),
+                          steps: [
+                            'Secure the gantry frame to the base with 4 included bolts.',
+                            'Snap the magnetic build plate onto the heated bed.',
+                            'Plug in via USB cable or connect over local Wi-Fi.',
+                            'Tap Flow Tuning in Calibration before printing.',
+                          ],
+                        },
+                        {
+                          id: 'dual-ultra',
+                          name: 'The One Dual-Head Ultra',
+                          img: getPollinationsModelRenderUrl('industrial dual extruder 3d printer studio product photo'),
+                          steps: [
+                            'Unlock both toolhead carriage clips and check nozzle seating.',
+                            'Connect filament tubes to Slots 1–4.',
+                            'Link via LAN Bridge or IP address in Bind Device.',
+                            'Run Bed Leveling and Vibration Smoothing.',
+                          ],
+                        },
+                      ].map((guide) => {
+                        const isOpen = activeGuideId === guide.id;
+                        return (
+                          <button
+                            key={guide.id}
+                            onClick={() => setActiveGuideId(isOpen ? null : guide.id)}
+                            className={`rounded-2xl border p-3 text-center transition cursor-pointer flex flex-col items-center ${
+                              isOpen
+                                ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500'
+                                : 'bg-slate-50 border-slate-200 hover:border-emerald-300'
+                            }`}
+                          >
+                            <img
+                              src={guide.img}
+                              alt={guide.name}
+                              className="w-full h-28 object-cover rounded-xl mb-2.5 bg-white"
+                            />
+                            <span className="text-xs font-bold text-slate-900 line-clamp-1">
+                              {guide.name}
+                            </span>
+                            <span className="text-[10px] text-emerald-700 font-semibold mt-0.5">
+                              {isOpen ? 'Hide Steps ▲' : 'View Setup ▼'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {activeGuideId && (
+                      <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-2">
+                        <span className="text-xs font-extrabold text-emerald-900 block">
+                          Step-by-Step Setup Checklist
+                        </span>
+                        {[
+                          {
+                            id: 'corexy-pro',
+                            steps: [
+                              'Unbox and remove the 3 red bed-locking screws inside the chamber.',
+                              'Attach the spool holder or 4-slot filament box at the back.',
+                              'Power on and scan the screen QR code or connect via Wi-Fi IP.',
+                              'Run Auto Bed Leveling once before your first print.',
+                            ],
+                          },
+                          {
+                            id: 'corexy-s1',
+                            steps: [
+                              'Remove protective foam from the print head and linear rails.',
+                              'Connect the power cable and turn on the rear power switch.',
+                              'Connect to your Wi-Fi network and tap Bind Device above.',
+                              'Load PLA filament and start a 15-minute test print.',
+                            ],
+                          },
+                          {
+                            id: 'a1-compact',
+                            steps: [
+                              'Secure the gantry frame to the base with 4 included bolts.',
+                              'Snap the magnetic build plate onto the heated bed.',
+                              'Plug in via USB cable or connect over local Wi-Fi.',
+                              'Tap Flow Tuning in Calibration before printing.',
+                            ],
+                          },
+                          {
+                            id: 'dual-ultra',
+                            steps: [
+                              'Unlock both toolhead carriage clips and check nozzle seating.',
+                              'Connect filament tubes to Slots 1–4.',
+                              'Link via LAN Bridge or IP address in Bind Device.',
+                              'Run Bed Leveling and Vibration Smoothing.',
+                            ],
+                          },
+                        ]
+                          .find((g) => g.id === activeGuideId)
+                          ?.steps.map((step, i) => (
+                            <div key={i} className="flex items-start gap-2 text-xs text-slate-700">
+                              <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
+                                {i + 1}
+                              </span>
+                              <span className="pt-0.5">{step}</span>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Device Switcher Card */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
@@ -1659,11 +1960,12 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                   ))}
                 </select>
                 <button
-                  onClick={() => setIsQrModalOpen(true)}
-                  className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl border border-emerald-200 transition cursor-pointer"
-                  title="Add Printer"
+                  onClick={() => setIsRealPrinterModalOpen(true)}
+                  className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold flex items-center gap-1 transition cursor-pointer shadow-xs"
+                  title="Connect Real 3D Printer (Klipper, OctoPrint, USB, LAN)"
                 >
-                  <Plus className="w-4 h-4 text-emerald-700" />
+                  <Plus className="w-3.5 h-3.5 text-white" />
+                  <span className="hidden sm:inline">Connect Real</span>
                 </button>
               </div>
             </div>
@@ -1733,7 +2035,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
               <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
                 <img
                   src={
-                    currentPrinter.status === 'printing' && currentPrinter.currentJob
+                    currentPrinter.webcamUrl
+                      ? currentPrinter.webcamUrl
+                      : currentPrinter.status === 'printing' && currentPrinter.currentJob
                       ? currentPrinter.currentJob.imageUrl ||
                         getPollinationsModelRenderUrl(currentPrinter.currentJob.name)
                       : getPollinationsModelRenderUrl(`${currentPrinter.name} clean empty 3d printer bed`)
@@ -2057,6 +2361,8 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
               onExtrudeAction={handleExtrudeAction}
               onFanChange={handleFanChange}
             />
+                </>
+              )}
             </div>
           </div>
         )}
@@ -2184,18 +2490,14 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
               </span>
             </div>
 
-            {/* Store & Custom 3D Printing Banner (Clean Light Emerald Card) */}
+            {/* Store & Custom 3D Printing Banner */}
             <div
-              onClick={() => {
-                const el = document.getElementById('custom-quote');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-                else onOrderProduct(dynamicProducts[0]);
-              }}
+              onClick={() => setActiveTab('shop')}
               className="bg-gradient-to-r from-emerald-50 via-teal-50 to-white text-slate-900 rounded-2xl p-4 shadow-sm flex items-center justify-between cursor-pointer hover:shadow-md transition border border-emerald-200"
             >
               <div className="space-y-0.5">
-                <span className="font-black text-base block text-slate-900">The One 3D Store & Custom Print Studio</span>
-                <p className="text-xs text-slate-600 font-medium">Precision 3D Printing, Materials & Algorithmic Instant Quotes</p>
+                <span className="font-black text-base block text-slate-900">The One 3D Store</span>
+                <p className="text-xs text-slate-600 font-medium">3D Printers, Filaments, Plates & Custom Prints</p>
               </div>
               <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center border border-emerald-200">
                 <ShoppingBag className="w-5 h-5 text-emerald-700" />
@@ -3256,7 +3558,10 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         isOpen={isAiModalOpen}
         onClose={() => setIsAiModalOpen(false)}
         onSendToPrinter={(job) => {
-          setPrinters((prev) =>
+          if (currentPrinter.isRealHardware) {
+        sendRealPrinterCommand(currentPrinter, { type: 'stop' });
+      }
+      setPrinters((prev) =>
             prev.map((p) => {
               if (p.id === activePrinterId) {
                 return {
@@ -3485,6 +3790,11 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         onUpdateQty={handleUpdateCartQty}
         onRemoveItem={handleRemoveCartItem}
         onCheckoutCart={handleCheckoutCart}
+      />
+      <RealPrinterConnectModal
+        open={isRealPrinterModalOpen}
+        onClose={() => setIsRealPrinterModalOpen(false)}
+        onAddPrinter={handleAddRealPrinter}
       />
     </div>
   );
