@@ -219,8 +219,34 @@ function setLocalStorage<T>(key: string, value: T): void {
 // DYNAMIC PRODUCTS (CRUD)
 // ============================================================================
 
+const LEGACY_SEED_PRODUCT_IDS = new Set([
+  'prod-dumbbell',
+  'prod-kettlebell',
+  'prod-charizard',
+  'prod-dragon',
+  'prod-moon-lamp',
+  'prod-vase',
+  'prod-organizer',
+  'prod-gear-cube',
+  'prod-phone-stand',
+  'prod-spotify',
+  'prod-spotify-tag',
+  'prod-glider',
+]);
+
 export function loadDynamicProducts(): Product[] {
-  return getLocalStorage<Product[]>(STORAGE_KEYS.PRODUCTS, []);
+  const stored = getLocalStorage<Product[]>(STORAGE_KEYS.PRODUCTS, []);
+  const cleaned = stored
+    .filter((p) => !LEGACY_SEED_PRODUCT_IDS.has(p.id))
+    .map((p) =>
+      p.image_url?.includes('unsplash.com')
+        ? { ...p, image_url: getPollinationsModelRenderUrl(p.name) }
+        : p
+    );
+  if (cleaned.length !== stored.length) {
+    setLocalStorage(STORAGE_KEYS.PRODUCTS, cleaned);
+  }
+  return cleaned;
 }
 
 export function saveDynamicProduct(product: Product): Product[] {
@@ -249,7 +275,12 @@ export function deleteDynamicProduct(id: string): Product[] {
 // ============================================================================
 
 export function loadDynamicPrinters(): DynamicPrinter[] {
-  return getLocalStorage<DynamicPrinter[]>(STORAGE_KEYS.PRINTERS, []);
+  const stored = getLocalStorage<DynamicPrinter[]>(STORAGE_KEYS.PRINTERS, []);
+  const cleaned = stored.filter((p) => !['printer-x1c', 'printer-p1s'].includes(p.id));
+  if (cleaned.length !== stored.length) {
+    setLocalStorage(STORAGE_KEYS.PRINTERS, cleaned);
+  }
+  return cleaned;
 }
 
 export function saveDynamicPrinters(printers: DynamicPrinter[]): void {
@@ -367,7 +398,9 @@ export function updateOrderStatus(id: string, status: DynamicOrder['orderStatus'
 // ============================================================================
 
 export function loadHmsAlerts(): HmsAlert[] {
-  return getLocalStorage<HmsAlert[]>(STORAGE_KEYS.HMS_ALERTS, []);
+  return getLocalStorage<HmsAlert[]>(STORAGE_KEYS.HMS_ALERTS, []).filter(
+    (a) => a.id !== 'hms-1'
+  );
 }
 
 export function saveHmsAlerts(alerts: HmsAlert[]): void {

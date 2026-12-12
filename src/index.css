@@ -806,8 +806,7 @@ body {
   background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
 }
 
-[class~="bg-black"] { background-color: #f3f7f6 !important; }
-[class~="text-white"] { color: #1b2b2d !important; }
+/* Preserve standard Tailwind text-white & bg-black utilities */
 [class*="text-zinc-100"], [class*="text-zinc-200"] { color: #26383a !important; }
 [class*="text-zinc-300"] { color: #3f5254 !important; }
 [class*="text-zinc-400"] { color: #536669 !important; }

@@ -160,7 +160,13 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
       setDynamicProducts((prev) => {
         const map = new Map(prev.map((p) => [p.id, p]));
         for (const p of propProducts) {
-          if (!map.has(p.id)) map.set(p.id, p);
+          if (!map.has(p.id)) {
+            const safeImg =
+              !p.image_url || p.image_url.includes('unsplash.com')
+                ? getPollinationsModelRenderUrl(p.name)
+                : p.image_url;
+            map.set(p.id, { ...p, image_url: safeImg });
+          }
         }
         return Array.from(map.values());
       });
@@ -1513,7 +1519,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                             className="py-2 px-3 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
                             title="Instant Shopping Checkout & Address Order"
                           >
-                            Buy
+                            <span className="text-white">Buy</span>
                           </button>
                           {product.id.startsWith('prod-') && !['prod-glider', 'prod-charizard', 'prod-kettlebell', 'prod-organizer', 'prod-vase', 'prod-gear-cube', 'prod-dragon', 'prod-phone-stand'].includes(product.id) && (
                             <button
@@ -1692,6 +1698,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                               src={item.image_url}
                               alt={item.name}
                               className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = getPollinationsModelRenderUrl(item.name);
+                              }}
                             />
                             <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold">
                               {discountPct}% OFF
@@ -1732,8 +1741,8 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                             }
                             className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
                           >
-                            <ShoppingCart className="w-3.5 h-3.5" />
-                            <span>Add to Cart</span>
+                            <ShoppingCart className="w-3.5 h-3.5 text-white" />
+                            <span className="text-white">Add to Cart</span>
                           </button>
                           <button
                             onClick={() => {
@@ -1749,7 +1758,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                             }}
                             className="py-2 px-3 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold cursor-pointer transition"
                           >
-                            Buy Now
+                            <span className="text-white">Buy Now</span>
                           </button>
                         </div>
                       </div>
