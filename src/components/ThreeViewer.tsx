@@ -33,8 +33,15 @@ export const ThreeViewer: React.FC<ThreeViewerProps> = ({ initialModel = 'dumbbe
     camera.position.set(0, 14, 22);
     camera.lookAt(0, 4, 0);
 
-    // 3. Renderer setup
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    // 3. Renderer setup (safe WebGL guard for mobile browsers)
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      container.innerHTML =
+        '<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px;">3D Preview ready on WebGL devices</div>';
+      return;
+    }
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
