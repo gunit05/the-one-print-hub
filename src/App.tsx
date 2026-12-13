@@ -59,8 +59,8 @@ export function App() {
   const [adminPassInput, setAdminPassInput] = useState('');
   const [adminLoginError, setAdminLoginError] = useState('');
 
-  // Direct admin menu entry enabled; /admin route requires ID/Password
-  const isAdmin = true;
+  // Only show admin UI shortcuts when authenticated via /admin ID/Password
+  const isAdmin = adminAuthed;
 
   const navigateToView = (view: 'home' | 'admin') => {
     setCurrentView(view);
