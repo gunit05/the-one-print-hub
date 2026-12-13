@@ -10,7 +10,7 @@ import { AuthModal } from './components/AuthModal';
 import { SupabaseModal } from './components/SupabaseModal';
 import { PWAInstallBanner } from './components/PWAInstallBanner';
 import { AdminPanel } from './components/AdminPanel';
-import { X, Calculator } from 'lucide-react';
+import { X, Calculator, Lock, ShieldCheck, ArrowLeft } from 'lucide-react';
 
 // View State — supports direct /admin route without login gate
 export function App() {
@@ -49,7 +49,17 @@ export function App() {
   const [canInstallPwa, setCanInstallPwa] = useState<boolean>(false);
   const [showPwaBanner, setShowPwaBanner] = useState<boolean>(false);
 
-  // Direct admin access enabled (no JWT/email gate)
+  // Admin ID & Password session gate (configurable via VITE_ADMIN_ID / VITE_ADMIN_PASSWORD)
+  const ADMIN_ID = import.meta.env.VITE_ADMIN_ID || 'admin';
+  const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'theone@2026';
+  const [adminAuthed, setAdminAuthed] = useState<boolean>(() =>
+    typeof window !== 'undefined' && sessionStorage.getItem('theone_admin_authed') === 'true'
+  );
+  const [adminIdInput, setAdminIdInput] = useState('');
+  const [adminPassInput, setAdminPassInput] = useState('');
+  const [adminLoginError, setAdminLoginError] = useState('');
+
+  // Direct admin menu entry enabled; /admin route requires ID/Password
   const isAdmin = true;
 
   const navigateToView = (view: 'home' | 'admin') => {
@@ -156,19 +166,102 @@ export function App() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('theone_admin_authed');
+    }
+    setAdminAuthed(false);
     setUserProfile(null);
-    setCurrentView('home');
+    navigateToView('home');
   };
 
-  // Admin panel view (direct /admin access)
+  const handleAdminLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (adminIdInput.trim() === ADMIN_ID && adminPassInput === ADMIN_PASSWORD) {
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('theone_admin_authed', 'true');
+      }
+      setAdminAuthed(true);
+      setAdminLoginError('');
+      setAdminPassInput('');
+    } else {
+      setAdminLoginError('Invalid Admin ID or Password');
+    }
+  };
+
+  // Admin panel view (ID & Password protected)
   if (currentView === 'admin') {
+    if (!adminAuthed) {
+      return (
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans">
+          <div className="w-full max-w-sm bg-white rounded-3xl border border-slate-200 shadow-xl p-6 space-y-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                </div>
+                <div>
+                  <h2 className="font-extrabold text-base text-slate-900">Admin Login</h2>
+                  <p className="text-[11px] text-slate-500">The One Print Hub</p>
+                </div>
+              </div>
+              <button
+                onClick={() => navigateToView('home')}
+                className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer"
+                title="Back to Store"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            </div>
+
+            {adminLoginError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                {adminLoginError}
+              </div>
+            )}
+
+            <form onSubmit={handleAdminLogin} className="space-y-3">
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">Admin ID</label>
+                <input
+                  type="text"
+                  required
+                  value={adminIdInput}
+                  onChange={(e) => setAdminIdInput(e.target.value)}
+                  placeholder="Enter Admin ID"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">Password</label>
+                <input
+                  type="password"
+                  required
+                  value={adminPassInput}
+                  onChange={(e) => setAdminPassInput(e.target.value)}
+                  placeholder="Enter Password"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-extrabold flex items-center justify-center gap-2 shadow-md cursor-pointer transition"
+              >
+                <Lock className="w-4 h-4 text-white" />
+                <span className="text-white">Sign In to Admin Panel</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <AdminPanel
         settings={settings}
         categories={categories}
         products={products}
         dbStatus={dbStatus}
-        userProfile={userProfile || { id: 'admin', name: 'Admin', email: 'admin@theoneprinthub.com' }}
+        userProfile={userProfile || { id: 'admin', name: ADMIN_ID, email: 'admin@theoneprinthub.com' }}
         onBack={() => navigateToView('home')}
         onLogout={handleLogout}
         onRefresh={loadData}
