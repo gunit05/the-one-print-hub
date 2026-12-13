@@ -2,15 +2,14 @@ import { createClient } from '@supabase/supabase-js';
 import { SiteSettings, Category, Product, InquiryFormData, AdminInquiry, InquiryStatus } from '../types';
 import { DEFAULT_SITE_SETTINGS, DEFAULT_CATEGORIES } from './defaultData';
 
-const SUPABASE_URL =
-  (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_SUPABASE_URL) ||
-  'https://etjiuyfwbemgzwhwblet.supabase.co';
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+export const IS_SUPABASE_CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
-const SUPABASE_KEY =
-  (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) ||
-  'sb_publishable_QEfRWWwp8BhbhF3DCgD1_A_ZDVEQTTX';
-
-export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+export const supabase = createClient(
+  SUPABASE_URL || 'https://placeholder.supabase.co',
+  SUPABASE_KEY || 'placeholder-key'
+);
 
 export interface SupabaseStatus {
   connected: boolean;
@@ -20,6 +19,13 @@ export interface SupabaseStatus {
 
 // 1. Check Supabase connection health & table availability
 export async function checkSupabaseHealth(): Promise<SupabaseStatus> {
+  if (!IS_SUPABASE_CONFIGURED) {
+    return {
+      connected: false,
+      hasTables: false,
+      message: 'Local mode active (set VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY to enable cloud sync).',
+    };
+  }
   try {
     const { error } = await supabase.from('site_settings').select('*').limit(1);
     if (error) {
