@@ -6,14 +6,7 @@ import {
   User,
   Search,
   Bell,
-  QrCode,
-  Flame,
-  Thermometer,
-  Fan,
-  Pause,
-  Square,
   Clock,
-  ListOrdered,
   Eye,
   Star,
   ShoppingBag,
@@ -24,26 +17,16 @@ import {
   ChevronRight,
   CheckCircle2,
   X,
-  Plus,
   Heart,
-  Gauge,
   Zap,
   Smartphone,
-  Camera,
   Layers,
   Sparkles,
   ShieldCheck,
   Upload,
   Trash2,
   Package,
-  Ban,
-  ShieldAlert,
-  Film,
-  Wrench,
-  Wifi,
   Award,
-  Droplets,
-  RefreshCw,
   ShoppingCart,
 } from 'lucide-react';
 import { Product, Category, UserProfile, SiteSettings } from '../types';
@@ -52,39 +35,20 @@ import { ThreeViewer } from './ThreeViewer';
 import { AI3DGeneratorModal } from './AI3DGeneratorModal';
 import { CheckoutModal } from './CheckoutModal';
 import {
-  SkipObjectsModal,
-  HmsDiagnosticsModal,
-  AxisExtruderControlPanel,
-  TimelapseSdCardModal,
-  CalibrationModal,
   NotificationPrefsModal,
-  MakerPrintProfileModal,
   ShoppingCartModal,
-  RealPrinterConnectModal,
 } from './PrinterStudioModules';
 import {
-  fetchRealPrinterStatus,
-  sendRealPrinterCommand,
-} from '../lib/realPrinterClient';
-import {
-  DynamicPrinter,
-  DynamicAmsSlot,
   PrintHistoryItem,
   DynamicOrder,
-  HmsAlert,
-  TimelapseClip,
   NotificationPrefs,
   MakerStats,
-  DynamicPrintProfile,
   CartItem,
   StoreItem,
   loadDynamicProducts,
   saveDynamicProduct,
   deleteDynamicProduct,
-  loadDynamicPrinters,
-  saveDynamicPrinters,
   loadPrintHistory,
-  recordPrintHistory,
   clearPrintHistory,
   loadFavorites,
   toggleDynamicFavorite,
@@ -92,10 +56,6 @@ import {
   logBrowsingHistory,
   loadDynamicOrders,
   saveDynamicOrder,
-  loadHmsAlerts,
-  saveHmsAlerts,
-  loadTimelapses,
-  saveTimelapses,
   loadNotificationPrefs,
   saveNotificationPrefs,
   loadMakerStats,
@@ -103,8 +63,6 @@ import {
   loadCart,
   saveCart,
   getStoreHardwareCatalog,
-  generatePlateObjectsForModel,
-  buildDynamicHmsFromTelemetry,
   getPollinationsModelRenderUrl,
 } from '../lib/dynamicStore';
 
@@ -145,8 +103,8 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   onSelectProduct,
   onOrderProduct,
 }) => {
-  // Navigation Tabs: 'models' | 'shop' | 'devices' | 'me'
-  const [activeTab, setActiveTab] = useState<'models' | 'shop' | 'devices' | 'me'>('models');
+  // Navigation Tabs: 'models' | 'shop' | 'me'
+  const [activeTab, setActiveTab] = useState<'models' | 'shop' | 'me'>('models');
 
   // Sub-tabs in Models
   const [modelFilter, setModelFilter] = useState<string>(selectedCategory === 'all' ? 'foryou' : selectedCategory);
@@ -184,25 +142,16 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
     imageUrl: '',
   });
 
-  // 2. DYNAMIC PRINTERS & TELEMETRY
-  const [printers, setPrinters] = useState<DynamicPrinter[]>(() => loadDynamicPrinters());
-  const [activePrinterId, setActivePrinterId] = useState<string>(() => {
-    const list = loadDynamicPrinters();
-    return list[0]?.id || 'printer-x1c';
-  });
-
-  // 3. REAL DYNAMIC HISTORY & WISHLISTS
+  // 2. REAL DYNAMIC HISTORY & WISHLISTS
   const [printHistory, setPrintHistory] = useState<PrintHistoryItem[]>(() => loadPrintHistory());
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => loadFavorites());
   const [browsingIds, setBrowsingIds] = useState<string[]>(() => loadBrowsingHistory());
 
   // Interactive Modals & Checkout
   const [preview3DModel, setPreview3DModel] = useState<Product | null>(null);
-  const [sendToPrinterProduct, setSendToPrinterProduct] = useState<Product | null>(null);
   const [checkoutProduct, setCheckoutProduct] = useState<Product | null>(null);
   const [dynamicOrders, setDynamicOrders] = useState<DynamicOrder[]>(() => loadDynamicOrders());
   const [isOrdersModalOpen, setIsOrdersModalOpen] = useState<boolean>(false);
-  const [selectedAmsSlot, setSelectedAmsSlot] = useState<number>(1);
   const [printSuccessToast, setPrintSuccessToast] = useState<string | null>(null);
 
   // App Modals & Triggers
@@ -216,170 +165,18 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   const [isBrowsingModalOpen, setIsBrowsingModalOpen] = useState<boolean>(false);
   const [isAiModalOpen, setIsAiModalOpen] = useState<boolean>(false);
 
-  // Bambu Handy Feature States
-  const [hmsAlerts, setHmsAlerts] = useState<HmsAlert[]>(() => loadHmsAlerts());
-  const [timelapses, setTimelapses] = useState<TimelapseClip[]>(() => loadTimelapses());
+  // User Preferences & Creator Rewards
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs());
   const [makerStats, setMakerStats] = useState<MakerStats>(() => loadMakerStats());
-  const [isSkipModalOpen, setIsSkipModalOpen] = useState<boolean>(false);
-  const [isHmsModalOpen, setIsHmsModalOpen] = useState<boolean>(false);
-  const [isTimelapseModalOpen, setIsTimelapseModalOpen] = useState<boolean>(false);
-  const [isCalibrationModalOpen, setIsCalibrationModalOpen] = useState<boolean>(false);
   const [isNotifPrefsOpen, setIsNotifPrefsOpen] = useState<boolean>(false);
-  const [profilePrintProduct, setProfilePrintProduct] = useState<Product | null>(null);
-  const [isRealPrinterModalOpen, setIsRealPrinterModalOpen] = useState<boolean>(false);
-  const [deviceSubTab, setDeviceSubTab] = useState<'list' | 'add'>('list');
-  const [activeGuideId, setActiveGuideId] = useState<string | null>(null);
 
   // Shopping Platform & Cart State
   const [cart, setCart] = useState<CartItem[]>(() => loadCart());
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
-  const [shopCategory, setShopCategory] = useState<'all' | 'filaments' | 'printers' | 'accessories' | 'prints'>('all');
-  const [shopSearch, setShopSearch] = useState<string>('');
-  const [shopSort, setShopSort] = useState<'featured' | 'price_asc' | 'price_desc'>('featured');
+  const [shopCategory, setShopCategory] = useState<"all" | "filaments" | "printers" | "accessories" | "prints">("all");
+  const [shopSearch, setShopSearch] = useState<string>("");
+  const [shopSort, setShopSort] = useState<"featured" | "price_asc" | "price_desc">("featured");
   const [storeHardware] = useState<StoreItem[]>(() => getStoreHardwareCatalog());
-
-  // Temperature dialog & AMS config
-  const [tempModal, setTempModal] = useState<{ open: boolean; target: 'nozzle' | 'bed'; currentTarget: number }>({
-    open: false,
-    target: 'nozzle',
-    currentTarget: 0,
-  });
-  const [editingAmsSlot, setEditingAmsSlot] = useState<DynamicAmsSlot | null>(null);
-
-  // Active printer reference (null when no printer is added yet)
-  const currentPrinter: DynamicPrinter | null =
-    printers.find((p) => p.id === activePrinterId) || printers[0] || null;
-
-  // Save printers to persistent dynamicStore whenever state updates
-  useEffect(() => {
-    saveDynamicPrinters(printers);
-  }, [printers]);
-
-  // =========================================================================
-  // REAL-TIME DYNAMIC PHYSICS & TELEMETRY ENGINE
-  // =========================================================================
-  useEffect(() => {
-    const ticker = setInterval(() => {
-      setPrinters((prevPrinters) =>
-        prevPrinters.map((p) => {
-          let updatedNozzle = p.nozzleTemp;
-          let updatedBed = p.bedTemp;
-
-          // 1. Nozzle temperature dynamics
-          if (p.targetNozzleTemp > 0) {
-            if (updatedNozzle < p.targetNozzleTemp) {
-              updatedNozzle = Math.min(p.targetNozzleTemp, updatedNozzle + 4);
-            } else if (updatedNozzle > p.targetNozzleTemp) {
-              updatedNozzle = Math.max(p.targetNozzleTemp, updatedNozzle - 2);
-            }
-          } else {
-            if (updatedNozzle > 25) {
-              updatedNozzle = Math.max(25, updatedNozzle - 2);
-            }
-          }
-
-          // 2. Bed temperature dynamics
-          if (p.targetBedTemp > 0) {
-            if (updatedBed < p.targetBedTemp) {
-              updatedBed = Math.min(p.targetBedTemp, updatedBed + 2);
-            } else if (updatedBed > p.targetBedTemp) {
-              updatedBed = Math.max(p.targetBedTemp, updatedBed - 1);
-            }
-          } else {
-            if (updatedBed > 24) {
-              updatedBed = Math.max(24, updatedBed - 1);
-            }
-          }
-
-          // 3. Print Job Progress dynamics
-          if (p.status === 'printing' && p.currentJob) {
-            const speedMultipliers = {
-              silent: 0.6,
-              standard: 1.0,
-              sport: 1.8,
-              ludicrous: 3.2,
-            };
-            const mult = speedMultipliers[p.speedMode] || 1.0;
-            const nextProgress = Math.min(100, Math.round(p.currentJob.progress + 1 * mult));
-            const nextLayer = Math.min(
-              p.currentJob.layerTotal,
-              p.currentJob.layerCurrent + Math.ceil(1 * mult)
-            );
-            const nextElapsed = p.currentJob.elapsedSeconds + Math.round(15 * mult);
-
-            // Job Completed!
-            if (nextProgress >= 100) {
-              const finishedDuration = `${Math.round(p.currentJob.totalSeconds / 60)} min`;
-              const updatedHistory = recordPrintHistory({
-                printerName: p.name,
-                modelName: p.currentJob.name,
-                durationFormatted: finishedDuration,
-                filamentUsedGrams: p.currentJob.filamentGrams,
-                status: 'Completed',
-                timestamp: 'Just now',
-                filamentType: p.ams[0]?.material || 'PLA Basic',
-              });
-              setPrintHistory(updatedHistory);
-
-              // Record dynamic Auto-Timelapse if enabled
-              if (p.timelapseEnabled ?? true) {
-                const newClip: TimelapseClip = {
-                  id: 'tl-' + Date.now(),
-                  printerName: p.name,
-                  modelName: p.currentJob.name,
-                  duration: '00:15',
-                  fileSize: `${(8 + (p.currentJob.filamentGrams % 12)).toFixed(1)} MB`,
-                  resolution: `${p.cameraQuality === 'SD' ? '720p' : '1080p'} • 30fps`,
-                  createdAt: 'Just now',
-                  gcodeFile: `${p.currentJob.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.gcode.3mf`,
-                  thumbnailUrl: p.currentJob.imageUrl || getPollinationsModelRenderUrl(p.currentJob.name),
-                };
-                setTimelapses((prev) => [newClip, ...prev]);
-              }
-
-              try {
-                confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
-              } catch {}
-
-              setPrintSuccessToast(`🎉 Print Completed! "${p.currentJob.name}" finished on ${p.name}!`);
-              setTimeout(() => setPrintSuccessToast(null), 6000);
-
-              return {
-                ...p,
-                status: 'idle',
-                nozzleTemp: updatedNozzle,
-                bedTemp: updatedBed,
-                targetNozzleTemp: 0,
-                targetBedTemp: 0,
-                currentJob: undefined,
-              };
-            }
-
-            return {
-              ...p,
-              nozzleTemp: updatedNozzle,
-              bedTemp: updatedBed,
-              currentJob: {
-                ...p.currentJob,
-                progress: nextProgress,
-                layerCurrent: nextLayer,
-                elapsedSeconds: nextElapsed,
-              },
-            };
-          }
-
-          return {
-            ...p,
-            nozzleTemp: updatedNozzle,
-            bedTemp: updatedBed,
-          };
-        })
-      );
-    }, 2000);
-
-    return () => clearInterval(ticker);
-  }, []);
 
   // Toggle favorite / wishlist
   const handleToggleFavorite = (productId: string) => {
@@ -394,145 +191,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
     onSelectProduct(product);
   };
 
-  // Printer control actions
-  const handleTogglePrinterPlay = () => {
-    if (!currentPrinter) return;
-    if (currentPrinter.isRealHardware) {
-      sendRealPrinterCommand(currentPrinter, {
-        type: currentPrinter.status === 'printing' ? 'pause' : 'resume',
-      });
-    }
-    setPrinters((prev) =>
-      prev.map((p) => {
-        if (p.id === activePrinterId) {
-          const nextStatus = p.status === 'printing' ? 'paused' : 'printing';
-          return { ...p, status: nextStatus };
-        }
-        return p;
-      })
-    );
-  };
-
-  const handleStopPrinter = () => {
-    if (!currentPrinter) return;
-    if (confirm('Are you sure you want to cancel this active 3D print job?')) {
-      const activeJob = currentPrinter.currentJob;
-      if (activeJob) {
-        const updated = recordPrintHistory({
-          printerName: currentPrinter.name,
-          modelName: activeJob.name,
-          durationFormatted: `${Math.round(activeJob.elapsedSeconds / 60)} min`,
-          filamentUsedGrams: Math.round(activeJob.filamentGrams * (activeJob.progress / 100)),
-          status: 'Cancelled',
-          timestamp: 'Just now',
-          filamentType: 'PLA',
-        });
-        setPrintHistory(updated);
-      }
-
-      if (currentPrinter.isRealHardware) {
-        sendRealPrinterCommand(currentPrinter, { type: 'stop' });
-      }
-      setPrinters((prev) =>
-        prev.map((p) => {
-          if (p.id === activePrinterId) {
-            return {
-              ...p,
-              status: 'idle',
-              currentJob: undefined,
-              targetNozzleTemp: 0,
-              targetBedTemp: 0,
-            };
-          }
-          return p;
-        })
-      );
-    }
-  };
-
-  const handleToggleLight = () => {
-    setPrinters((prev) =>
-      prev.map((p) => (p.id === activePrinterId ? { ...p, chamberLight: !p.chamberLight } : p))
-    );
-  };
-
-  const handleChangeSpeed = (mode: 'silent' | 'standard' | 'sport' | 'ludicrous') => {
-    setPrinters((prev) =>
-      prev.map((p) => (p.id === activePrinterId ? { ...p, speedMode: mode } : p))
-    );
-  };
-
-  // Set temperatures
-  const handleApplyTemperature = (val: number) => {
-    if (!currentPrinter) return;
-    if (currentPrinter.isRealHardware) {
-      sendRealPrinterCommand(currentPrinter, {
-        type: tempModal.target === 'nozzle' ? 'set_nozzle' : 'set_bed',
-        temp: val,
-      });
-    }
-    setPrinters((prev) =>
-      prev.map((p) => {
-        if (p.id === activePrinterId) {
-          if (tempModal.target === 'nozzle') {
-            return { ...p, targetNozzleTemp: val };
-          } else {
-            return { ...p, targetBedTemp: val };
-          }
-        }
-        return p;
-      })
-    );
-    setTempModal({ open: false, target: 'nozzle', currentTarget: 0 });
-  };
-
-  // Start print job
-  const handleStartPrint = () => {
-    if (!sendToPrinterProduct || !currentPrinter) return;
-    setPrinters((prev) =>
-      prev.map((p) => {
-        if (p.id === activePrinterId) {
-          return {
-            ...p,
-            status: 'printing',
-            targetNozzleTemp: 220,
-            targetBedTemp: 60,
-            currentJob: {
-              id: 'job-' + Date.now(),
-              name: sendToPrinterProduct.name,
-              imageUrl: sendToPrinterProduct.image_url,
-              progress: 2,
-              elapsedSeconds: 30,
-              totalSeconds: 3600 * 2,
-              layerCurrent: 6,
-              layerTotal: 380,
-              filamentGrams: 35.4,
-              startedAt: new Date().toLocaleTimeString(),
-              plateObjects: generatePlateObjectsForModel(sendToPrinterProduct.name),
-            },
-          };
-        }
-        return p;
-      })
-    );
-
-    setPrintSuccessToast(`Print started: "${sendToPrinterProduct.name}" sent to ${currentPrinter.name}!`);
-    setSendToPrinterProduct(null);
-    setActiveTab('devices');
-    setTimeout(() => setPrintSuccessToast(null), 5000);
-  };
-
   // =========================================================================
-  // BAMBU HANDY FEATURE HANDLERS
+  // PREFERENCES, CART & REWARDS HANDLERS
   // =========================================================================
-  useEffect(() => {
-    saveHmsAlerts(hmsAlerts);
-  }, [hmsAlerts]);
-
-  useEffect(() => {
-    saveTimelapses(timelapses);
-  }, [timelapses]);
-
   useEffect(() => {
     saveNotificationPrefs(notifPrefs);
   }, [notifPrefs]);
@@ -544,62 +205,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   useEffect(() => {
     saveCart(cart);
   }, [cart]);
-
-  // Real Hardware Printer Live Polling (every 3 seconds for real printers)
-  useEffect(() => {
-    const hasReal = printers.some((p) => p.isRealHardware);
-    if (!hasReal) return;
-
-    const poll = async () => {
-      for (const p of printers) {
-        if (!p.isRealHardware) continue;
-        const live = await fetchRealPrinterStatus(p);
-        setPrinters((prev) =>
-          prev.map((item) => {
-            if (item.id !== p.id) return item;
-            return {
-              ...item,
-              status: live.status,
-              nozzleTemp: live.nozzleTemp,
-              targetNozzleTemp: live.targetNozzleTemp,
-              bedTemp: live.bedTemp,
-              targetBedTemp: live.targetBedTemp,
-              fanSpeed: live.fanSpeed ?? item.fanSpeed,
-              lastConnectionError: live.error,
-              currentJob:
-                live.status === 'printing' || live.status === 'paused'
-                  ? {
-                      id: item.currentJob?.id || 'real-job',
-                      name: live.jobName || item.currentJob?.name || 'Active Print',
-                      imageUrl: item.currentJob?.imageUrl,
-                      progress: live.progress ?? item.currentJob?.progress ?? 0,
-                      elapsedSeconds: live.elapsedSeconds ?? item.currentJob?.elapsedSeconds ?? 0,
-                      totalSeconds: item.currentJob?.totalSeconds ?? 3600,
-                      layerCurrent: item.currentJob?.layerCurrent ?? 1,
-                      layerTotal: item.currentJob?.layerTotal ?? 100,
-                      filamentGrams: item.currentJob?.filamentGrams ?? 0,
-                      startedAt: item.currentJob?.startedAt || 'Live',
-                    }
-                  : undefined,
-            };
-          })
-        );
-      }
-    };
-
-    poll();
-    const timer = setInterval(poll, 3000);
-    return () => clearInterval(timer);
-  }, [printers.filter((p) => p.isRealHardware).map((p) => p.id).join(',')]);
-
-  const handleAddRealPrinter = (newPrinter: DynamicPrinter) => {
-    setPrinters((prev) => [newPrinter, ...prev]);
-    setActivePrinterId(newPrinter.id);
-    setDeviceSubTab('list');
-    setActiveTab('devices');
-    setPrintSuccessToast(`🔌 Connected real printer: "${newPrinter.name}"`);
-    setTimeout(() => setPrintSuccessToast(null), 4500);
-  };
 
   const handleAddToCart = (item: Omit<CartItem, 'quantity'>) => {
     setCart((prev) => {
@@ -684,186 +289,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
     setTimeout(() => setPrintSuccessToast(null), 5000);
   };
 
-  const handleToggleSkipObject = (objectId: string) => {
-    setPrinters((prev) =>
-      prev.map((p) => {
-        if (p.id !== activePrinterId || !p.currentJob) return p;
-        const baseObjects =
-          p.currentJob.plateObjects && p.currentJob.plateObjects.length > 0
-            ? p.currentJob.plateObjects
-            : generatePlateObjectsForModel(p.currentJob.name);
-        const updatedObjects = baseObjects.map((o) =>
-          o.id === objectId ? { ...o, skipped: !o.skipped } : o
-        );
-        return {
-          ...p,
-          currentJob: { ...p.currentJob, plateObjects: updatedObjects },
-        };
-      })
-    );
-    setPrintSuccessToast('Build plate object status updated.');
-    setTimeout(() => setPrintSuccessToast(null), 3000);
-  };
-
-  const handleResolveHmsAlert = (id: string) => {
-    setHmsAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, resolved: true } : a)));
-  };
-
-  const handleScanTelemetryForHms = () => {
-    if (!currentPrinter) return;
-    const detected = buildDynamicHmsFromTelemetry(currentPrinter);
-    if (detected) {
-      setHmsAlerts((prev) => [detected, ...prev]);
-      setPrintSuccessToast(`Health Notice: ${detected.title}`);
-    } else {
-      setPrintSuccessToast(`✅ Printer check clean: ${currentPrinter.name} is running smoothly.`);
-    }
-    setTimeout(() => setPrintSuccessToast(null), 4000);
-  };
-
-  const handleAddAiHmsAlert = (alert: HmsAlert) => {
-    setHmsAlerts((prev) => [alert, ...prev]);
-  };
-
-  const handleDeleteTimelapse = (id: string) => {
-    setTimelapses((prev) => prev.filter((c) => c.id !== id));
-  };
-
-  const handleJogAxis = (axis: 'x' | 'y' | 'z', delta: number) => {
-    if (!currentPrinter) return;
-    if (currentPrinter.isRealHardware) {
-      sendRealPrinterCommand(currentPrinter, { type: 'jog', axis, delta });
-    }
-    setPrinters((prev) =>
-      prev.map((p) => {
-        if (p.id !== activePrinterId) return p;
-        const pos = p.axisPosition || { x: 128, y: 128, z: 0, homed: true };
-        const nextVal = Math.max(0, Math.min(256, pos[axis] + delta));
-        return { ...p, axisPosition: { ...pos, [axis]: nextVal } };
-      })
-    );
-  };
-
-  const handleHomeAll = () => {
-    if (!currentPrinter) return;
-    if (currentPrinter.isRealHardware) {
-      sendRealPrinterCommand(currentPrinter, { type: 'home' });
-    }
-    setPrinters((prev) =>
-      prev.map((p) =>
-        p.id === activePrinterId
-          ? { ...p, axisPosition: { x: 128, y: 128, z: 0, homed: true } }
-          : p
-      )
-    );
-    setPrintSuccessToast('All axes homed (X:128, Y:128, Z:0).');
-    setTimeout(() => setPrintSuccessToast(null), 3000);
-  };
-
-  const handleExtrudeAction = (action: 'extrude' | 'retract' | 'load' | 'unload') => {
-    if (!currentPrinter) return;
-    if (currentPrinter.nozzleTemp < 170) {
-      if (currentPrinter.isRealHardware) {
-        sendRealPrinterCommand(currentPrinter, { type: 'stop' });
-      }
-      setPrinters((prev) =>
-        prev.map((p) => (p.id === activePrinterId ? { ...p, targetNozzleTemp: 220 } : p))
-      );
-      setPrintSuccessToast('Nozzle too cold! Auto-preheating to 220°C before ' + action + '.');
-      setTimeout(() => setPrintSuccessToast(null), 4000);
-      return;
-    }
-    setPrintSuccessToast(`Extruder command sent: ${action.toUpperCase()} completed.`);
-    setTimeout(() => setPrintSuccessToast(null), 3000);
-  };
-
-  const handleFanChange = (channel: 'part' | 'aux' | 'chamber', value: number) => {
-    if (!currentPrinter) return;
-    if (currentPrinter.isRealHardware && channel === 'part') {
-      sendRealPrinterCommand(currentPrinter, { type: 'set_fan', speedPct: value });
-    }
-    setPrinters((prev) =>
-      prev.map((p) => {
-        if (p.id !== activePrinterId) return p;
-        if (channel === 'part') return { ...p, fanSpeed: value };
-        if (channel === 'aux') return { ...p, auxFanSpeed: value };
-        return { ...p, chamberFanSpeed: value };
-      })
-    );
-  };
-
-  const handleToggleConnectionMode = () => {
-    setPrinters((prev) =>
-      prev.map((p) =>
-        p.id === activePrinterId
-          ? { ...p, connectionMode: p.connectionMode === 'lan' ? 'cloud' : 'lan' }
-          : p
-      )
-    );
-  };
-
-  const handleToggleAmsAutoRefill = () => {
-    setPrinters((prev) =>
-      prev.map((p) =>
-        p.id === activePrinterId ? { ...p, amsAutoRefill: !(p.amsAutoRefill ?? true) } : p
-      )
-    );
-  };
-
-  const handleToggleTimelapse = () => {
-    setPrinters((prev) =>
-      prev.map((p) =>
-        p.id === activePrinterId ? { ...p, timelapseEnabled: !(p.timelapseEnabled ?? true) } : p
-      )
-    );
-  };
-
-  const handleToggleCameraQuality = () => {
-    setPrinters((prev) =>
-      prev.map((p) =>
-        p.id === activePrinterId
-          ? { ...p, cameraQuality: p.cameraQuality === 'SD' ? 'HD' : 'SD' }
-          : p
-      )
-    );
-  };
-
-  const handleReprintTimelapseClip = (clip: TimelapseClip) => {
-    setPrinters((prev) =>
-      prev.map((p) => {
-        if (p.id !== activePrinterId) return p;
-        return {
-          ...p,
-          status: 'printing',
-          targetNozzleTemp: 220,
-          targetBedTemp: 60,
-          currentJob: {
-            id: 'job-' + Date.now(),
-            name: clip.modelName,
-            imageUrl: clip.thumbnailUrl,
-            progress: 1,
-            elapsedSeconds: 10,
-            totalSeconds: 5400,
-            layerCurrent: 2,
-            layerTotal: 320,
-            filamentGrams: 42.0,
-            startedAt: new Date().toLocaleTimeString(),
-            plateObjects: generatePlateObjectsForModel(clip.modelName),
-          },
-        };
-      })
-    );
-    setIsTimelapseModalOpen(false);
-    setActiveTab('devices');
-    setPrintSuccessToast(`1-Tap Reprint started: "${clip.modelName}"`);
-    setTimeout(() => setPrintSuccessToast(null), 4000);
-  };
-
-  const handleCalibrationComplete = (type: string) => {
-    setPrintSuccessToast(`✅ ${type} calibration completed on ${currentPrinter?.name || 'printer'}!`);
-    setTimeout(() => setPrintSuccessToast(null), 4500);
-  };
-
   const handleBoostModel = (productId: string) => {
     const alreadyBoosted = makerStats.boostedProductIds.includes(productId);
     if (alreadyBoosted) return;
@@ -880,48 +305,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
     confetti({ particleCount: 40, spread: 50, origin: { y: 0.7 } });
     setPrintSuccessToast('🚀 Model Boosted! +15 Maker Points earned.');
     setTimeout(() => setPrintSuccessToast(null), 3500);
-  };
-
-  const handleProfilePrintStart = (
-    profile: DynamicPrintProfile,
-    amsSlot: number,
-    enableTimelapse: boolean
-  ) => {
-    if (!profilePrintProduct) return;
-    const prod = profilePrintProduct;
-    setPrinters((prev) =>
-      prev.map((p) => {
-        if (p.id !== activePrinterId) return p;
-        return {
-          ...p,
-          status: 'printing',
-          targetNozzleTemp: 220,
-          targetBedTemp: 60,
-          timelapseEnabled: enableTimelapse,
-          currentJob: {
-            id: 'job-' + Date.now(),
-            name: `${prod.name} (${profile.label})`,
-            imageUrl: prod.image_url,
-            progress: 2,
-            elapsedSeconds: 20,
-            totalSeconds: profile.totalSeconds,
-            layerCurrent: 5,
-            layerTotal: profile.layerTotal,
-            filamentGrams: profile.weightGrams,
-            startedAt: new Date().toLocaleTimeString(),
-            plateObjects: generatePlateObjectsForModel(prod.name),
-          },
-        };
-      })
-    );
-    setSelectedAmsSlot(amsSlot);
-    setMakerStats((prev) => ({ ...prev, points: prev.points + 25 }));
-    setProfilePrintProduct(null);
-    setActiveTab('devices');
-    setPrintSuccessToast(
-      `1-Tap Print started: "${prod.name}" (${profile.label}, ${profile.timeFormatted}, Slot A${amsSlot})! +25 Maker Pts`
-    );
-    setTimeout(() => setPrintSuccessToast(null), 5000);
   };
 
   // Add new dynamic model
@@ -970,20 +353,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
       const updated = deleteDynamicProduct(id);
       setDynamicProducts(updated);
     }
-  };
-
-  // Update AMS Slot
-  const handleSaveAmsSlot = (slotData: DynamicAmsSlot) => {
-    setPrinters((prev) =>
-      prev.map((p) => {
-        if (p.id === activePrinterId) {
-          const updatedAms = p.ams.map((s) => (s.slot === slotData.slot ? slotData : s));
-          return { ...p, ams: updatedAms };
-        }
-        return p;
-      })
-    );
-    setEditingAmsSlot(null);
   };
 
   // Filter products
@@ -1098,21 +467,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
               </button>
 
               <button
-                onClick={() => setActiveTab('devices')}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  activeTab === 'devices'
-                    ? 'bg-white text-emerald-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Printer className="w-4 h-4 text-emerald-600" />
-                <span>Printers Live</span>
-                {currentPrinter?.status === 'printing' && (
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                )}
-              </button>
-
-              <button
                 onClick={() => setActiveTab('me')}
                 className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                   activeTab === 'me'
@@ -1165,17 +519,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 )}
               </button>
 
-              {/* Add / Bind Real Printer */}
-              <button
-                onClick={() => {
-                  setActiveTab('devices');
-                  setDeviceSubTab('add');
-                }}
-                className="p-2 sm:p-2.5 text-slate-700 hover:text-emerald-700 hover:bg-slate-100 rounded-xl transition cursor-pointer border border-slate-200 hidden sm:flex"
-                title="Add 3D Printer"
-              >
-                <QrCode className="w-4 h-4 text-slate-700" />
-              </button>
 
             {/* Notifications */}
             <div className="relative">
@@ -1203,9 +546,10 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                     <div className="p-2.5 bg-emerald-50 border border-emerald-100 rounded-xl flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-xs font-semibold text-emerald-900">3D Printer Online</p>
-                        <p className="text-[11px] text-emerald-700">{currentPrinter.name} is ready for live jobs.</p>
-                        <span className="text-[10px] text-emerald-500 mt-1 block">Live telemetry active</span>
+                        <p className="text-xs font-semibold text-emerald-900">Store & Orders Ready</p>
+                        <p className="text-[11px] text-emerald-700">
+                          {dynamicOrders.length} order(s) • {cart.reduce((s, i) => s + i.quantity, 0)} item(s) in cart
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -1482,7 +826,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                         {/* Bottom Actions */}
                         <div className="pt-3 mt-3 border-t border-slate-100 flex items-center gap-1.5">
                           <button
-                            onClick={() => setProfilePrintProduct(product)}
+                            onClick={() => setCheckoutProduct(product)}
                             className="flex-1 py-2 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm cursor-pointer"
                             title="1-Tap Print with Profile & AMS Mapping"
                           >
@@ -1774,716 +1118,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         )}
 
         {/* =========================================================================
-            TAB 2: DEVICES (Real Dynamic Printer Monitor & Telemetry)
-            ========================================================================= */}
-        {activeTab === 'devices' && (
-          <div className="flex-1 pb-28 md:pb-12 bg-[#F8F9FA] py-6 w-full">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
-              {/* Devices Sub-Tabs: My Printers | Add Device */}
-              <div className="flex items-center justify-between bg-white rounded-2xl border border-slate-200 p-1.5 shadow-xs">
-                <div className="flex items-center gap-1 flex-1">
-                  <button
-                    onClick={() => setDeviceSubTab('list')}
-                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                      deviceSubTab === 'list'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>My Devices ({printers.length})</span>
-                  </button>
-                  <button
-                    onClick={() => setDeviceSubTab('add')}
-                    className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                      deviceSubTab === 'add'
-                        ? 'bg-emerald-600 text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Device</span>
-                  </button>
-                </div>
-              </div>
-
-              {deviceSubTab === 'add' || !currentPrinter ? (
-                <div className="space-y-5">
-                  {/* Add Device Hero Card (QR Scan + Bind Device) */}
-                  <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-5">
-                    <div>
-                      <h2 className="text-xl font-black text-slate-900">Add Device</h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Scan the QR code on the device screen or connect via Wi-Fi / USB
-                      </p>
-                    </div>
-
-                    {/* Visual QR Scanner Illustration */}
-                    <div className="relative bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-center gap-6 overflow-hidden">
-                      <div className="w-28 h-24 rounded-xl bg-slate-700/80 border border-slate-600 flex flex-col items-center justify-center p-2 shadow-inner">
-                        <QrCode className="w-12 h-12 text-white" />
-                        <span className="text-[9px] text-slate-300 mt-1 font-mono">PRINTER SCREEN</span>
-                      </div>
-
-                      <div className="relative w-32 h-40 rounded-2xl bg-slate-950 border-2 border-slate-600 flex items-center justify-center shadow-2xl">
-                        <div className="w-20 h-20 rounded-xl border-2 border-emerald-400 flex items-center justify-center relative">
-                          <QrCode className="w-12 h-12 text-emerald-400/80" />
-                          <div className="absolute inset-x-1 top-1/2 h-0.5 bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse" />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Bind Device Button */}
-                    <div className="flex flex-col sm:flex-row gap-2.5">
-                      <button
-                        onClick={() => setIsRealPrinterModalOpen(true)}
-                        className="flex-1 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-extrabold text-sm shadow-md shadow-emerald-600/20 transition cursor-pointer flex items-center justify-center gap-2"
-                      >
-                        <Plus className="w-4 h-4 text-white" />
-                        <span className="text-white">Bind Device</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Quick Start Guide */}
-                  <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
-                    <div>
-                      <h3 className="text-base font-extrabold text-slate-900">Quick Start Guide</h3>
-                      <p className="text-xs text-slate-500">From Setup to Your First Print</p>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      {[
-                        {
-                          id: 'corexy-pro',
-                          name: 'The One CoreXY Pro',
-                          img: getPollinationsModelRenderUrl('enclosed modern black silver corexy 3d printer studio photo'),
-                          steps: [
-                            'Unbox and remove the 3 red bed-locking screws inside the chamber.',
-                            'Attach the spool holder or 4-slot filament box at the back.',
-                            'Power on and scan the screen QR code or connect via Wi-Fi IP.',
-                            'Run Auto Bed Leveling once before your first print.',
-                          ],
-                        },
-                        {
-                          id: 'corexy-s1',
-                          name: 'The One Studio S1',
-                          img: getPollinationsModelRenderUrl('sleek enclosed 3d printer with glass door studio photo'),
-                          steps: [
-                            'Remove protective foam from the print head and linear rails.',
-                            'Connect the power cable and turn on the rear power switch.',
-                            'Connect to your Wi-Fi network and tap Bind Device above.',
-                            'Load PLA filament and start a 15-minute test print.',
-                          ],
-                        },
-                        {
-                          id: 'a1-compact',
-                          name: 'The One Compact A1',
-                          img: getPollinationsModelRenderUrl('compact desktop open frame 3d printer white silver studio photo'),
-                          steps: [
-                            'Secure the gantry frame to the base with 4 included bolts.',
-                            'Snap the magnetic build plate onto the heated bed.',
-                            'Plug in via USB cable or connect over local Wi-Fi.',
-                            'Tap Flow Tuning in Calibration before printing.',
-                          ],
-                        },
-                        {
-                          id: 'dual-ultra',
-                          name: 'The One Dual-Head Ultra',
-                          img: getPollinationsModelRenderUrl('industrial dual extruder 3d printer studio product photo'),
-                          steps: [
-                            'Unlock both toolhead carriage clips and check nozzle seating.',
-                            'Connect filament tubes to Slots 1–4.',
-                            'Link via LAN Bridge or IP address in Bind Device.',
-                            'Run Bed Leveling and Vibration Smoothing.',
-                          ],
-                        },
-                      ].map((guide) => {
-                        const isOpen = activeGuideId === guide.id;
-                        return (
-                          <button
-                            key={guide.id}
-                            onClick={() => setActiveGuideId(isOpen ? null : guide.id)}
-                            className={`rounded-2xl border p-3 text-center transition cursor-pointer flex flex-col items-center ${
-                              isOpen
-                                ? 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500'
-                                : 'bg-slate-50 border-slate-200 hover:border-emerald-300'
-                            }`}
-                          >
-                            <img
-                              src={guide.img}
-                              alt={guide.name}
-                              className="w-full h-28 object-cover rounded-xl mb-2.5 bg-white"
-                            />
-                            <span className="text-xs font-bold text-slate-900 line-clamp-1">
-                              {guide.name}
-                            </span>
-                            <span className="text-[10px] text-emerald-700 font-semibold mt-0.5">
-                              {isOpen ? 'Hide Steps ▲' : 'View Setup ▼'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {activeGuideId && (
-                      <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-2">
-                        <span className="text-xs font-extrabold text-emerald-900 block">
-                          Step-by-Step Setup Checklist
-                        </span>
-                        {[
-                          {
-                            id: 'corexy-pro',
-                            steps: [
-                              'Unbox and remove the 3 red bed-locking screws inside the chamber.',
-                              'Attach the spool holder or 4-slot filament box at the back.',
-                              'Power on and scan the screen QR code or connect via Wi-Fi IP.',
-                              'Run Auto Bed Leveling once before your first print.',
-                            ],
-                          },
-                          {
-                            id: 'corexy-s1',
-                            steps: [
-                              'Remove protective foam from the print head and linear rails.',
-                              'Connect the power cable and turn on the rear power switch.',
-                              'Connect to your Wi-Fi network and tap Bind Device above.',
-                              'Load PLA filament and start a 15-minute test print.',
-                            ],
-                          },
-                          {
-                            id: 'a1-compact',
-                            steps: [
-                              'Secure the gantry frame to the base with 4 included bolts.',
-                              'Snap the magnetic build plate onto the heated bed.',
-                              'Plug in via USB cable or connect over local Wi-Fi.',
-                              'Tap Flow Tuning in Calibration before printing.',
-                            ],
-                          },
-                          {
-                            id: 'dual-ultra',
-                            steps: [
-                              'Unlock both toolhead carriage clips and check nozzle seating.',
-                              'Connect filament tubes to Slots 1–4.',
-                              'Link via LAN Bridge or IP address in Bind Device.',
-                              'Run Bed Leveling and Vibration Smoothing.',
-                            ],
-                          },
-                        ]
-                          .find((g) => g.id === activeGuideId)
-                          ?.steps.map((step, i) => (
-                            <div key={i} className="flex items-start gap-2 text-xs text-slate-700">
-                              <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center flex-shrink-0">
-                                {i + 1}
-                              </span>
-                              <span className="pt-0.5">{step}</span>
-                            </div>
-                          ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <>
-                  {/* Device Switcher Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
-                  <Printer className="w-6 h-6 text-emerald-600" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-base text-slate-900">{currentPrinter.name}</h3>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        currentPrinter.status === 'printing'
-                          ? 'bg-emerald-100 text-emerald-700 animate-pulse'
-                          : currentPrinter.status === 'paused'
-                          ? 'bg-amber-100 text-amber-700'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {currentPrinter.status}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
-                    <span>{currentPrinter.model}</span>
-                    <span>•</span>
-                    <span>IP: {currentPrinter.ipAddress || '192.168.1.100'}</span>
-                    <button
-                      onClick={handleToggleConnectionMode}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer transition ${
-                        currentPrinter.connectionMode === 'lan'
-                          ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
-                          : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                      }`}
-                      title="Toggle Cloud / LAN-Only Mode"
-                    >
-                      <Wifi className="w-3 h-3" />
-                      {currentPrinter.connectionMode === 'lan' ? 'Local Wi-Fi' : 'Cloud Sync'}
-                    </button>
-                  </p>
-                </div>
-              </div>
-
-              {/* Printer Selector */}
-              <div className="flex items-center gap-2">
-                <select
-                  value={activePrinterId}
-                  onChange={(e) => setActivePrinterId(e.target.value)}
-                  className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
-                >
-                  {printers.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  onClick={() => setIsRealPrinterModalOpen(true)}
-                  className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold flex items-center gap-1 transition cursor-pointer shadow-xs"
-                  title="Add 3D Printer (Klipper, OctoPrint, USB, LAN)"
-                >
-                  <Plus className="w-3.5 h-3.5 text-white" />
-                  <span className="hidden sm:inline text-white">Add Printer</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Active HMS Alert Banner (Health Management System) */}
-            {hmsAlerts.some((a) => !a.resolved) && (
-              <div
-                onClick={() => setIsHmsModalOpen(true)}
-                className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between cursor-pointer hover:bg-amber-100/70 transition shadow-sm"
-              >
-                <div className="flex items-center gap-2.5">
-                  <ShieldAlert className="w-5 h-5 text-amber-600 flex-shrink-0" />
-                  <div>
-                    <span className="text-xs font-bold text-amber-900 block">
-                      Printer Notice: {hmsAlerts.find((a) => !a.resolved)?.title}
-                    </span>
-                    <span className="text-[11px] text-amber-700">
-                      {hmsAlerts.filter((a) => !a.resolved).length} active alert(s) • Tap to view fix
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-amber-700 flex-shrink-0" />
-              </div>
-            )}
-
-            {/* Live Camera Stream & Chamber Viewport */}
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-              <div className="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 font-semibold text-slate-700">
-                  <Camera className="w-4 h-4 text-emerald-600" />
-                  <span>Chamber Camera ({currentPrinter.cameraQuality || 'HD'} 30FPS)</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <button
-                    onClick={handleToggleCameraQuality}
-                    className="px-2 py-1 rounded-lg text-[10px] font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
-                  >
-                    {currentPrinter.cameraQuality || 'HD'}
-                  </button>
-                  <button
-                    onClick={handleToggleTimelapse}
-                    className={`px-2 py-1 rounded-lg text-[10px] font-bold border flex items-center gap-1 cursor-pointer ${
-                      (currentPrinter.timelapseEnabled ?? true)
-                        ? 'bg-purple-50 border-purple-200 text-purple-700'
-                        : 'bg-white border-slate-200 text-slate-500'
-                    }`}
-                  >
-                    <Film className="w-3 h-3" />
-                    TL {(currentPrinter.timelapseEnabled ?? true) ? 'ON' : 'OFF'}
-                  </button>
-                  <button
-                    onClick={handleToggleLight}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border flex items-center gap-1 transition cursor-pointer ${
-                      currentPrinter.chamberLight
-                        ? 'bg-amber-50 border-amber-200 text-amber-800'
-                        : 'bg-white border-slate-200 text-slate-600'
-                    }`}
-                  >
-                    <Zap className="w-3 h-3 text-amber-500" />
-                    Light {currentPrinter.chamberLight ? 'ON' : 'OFF'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Chamber Preview Viewport */}
-              <div
-                className={`relative aspect-video w-full overflow-hidden transition-colors duration-500 flex items-center justify-center ${
-                  currentPrinter.chamberLight
-                    ? 'bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950'
-                    : 'bg-slate-950'
-                }`}
-              >
-                {currentPrinter.webcamUrl ? (
-                  <img
-                    src={currentPrinter.webcamUrl}
-                    alt={`${currentPrinter.name} Live Camera`}
-                    className={`w-full h-full object-cover transition-all duration-500 ${
-                      currentPrinter.chamberLight ? 'brightness-105' : 'brightness-50'
-                    }`}
-                  />
-                ) : currentPrinter.status === 'printing' && currentPrinter.currentJob?.imageUrl ? (
-                  <img
-                    src={currentPrinter.currentJob.imageUrl}
-                    alt={currentPrinter.currentJob.name}
-                    className={`w-full h-full object-cover transition-all duration-500 ${
-                      currentPrinter.chamberLight ? 'brightness-105' : 'brightness-50'
-                    }`}
-                  />
-                ) : (
-                  <div className="relative w-full h-full flex items-center justify-center">
-                    <div
-                      className={`absolute inset-6 rounded-2xl border transition-all duration-500 ${
-                        currentPrinter.chamberLight
-                          ? 'border-emerald-400/40 bg-slate-800/60 shadow-[inset_0_0_60px_rgba(16,185,129,0.12)]'
-                          : 'border-slate-800 bg-slate-950/90'
-                      }`}
-                      style={{
-                        backgroundImage:
-                          'linear-gradient(to right, rgba(148,163,184,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.12) 1px, transparent 1px)',
-                        backgroundSize: '28px 28px',
-                      }}
-                    />
-                    <div className="relative z-10 text-center space-y-2">
-                      <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-900/90 border border-emerald-500/40 flex items-center justify-center shadow-lg">
-                        <Printer className="w-8 h-8 text-emerald-400" />
-                      </div>
-                      <p className="text-xs font-bold text-white">
-                        {currentPrinter.status === 'printing'
-                          ? `Printing: ${currentPrinter.currentJob?.name}`
-                          : `${currentPrinter.name} • Bed Ready`}
-                      </p>
-                      <p className="text-[10px] font-mono text-slate-400">
-                        Nozzle {currentPrinter.nozzleTemp}°C • Bed {currentPrinter.bedTemp}°C
-                      </p>
-                    </div>
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-
-                {/* Live HUD Overlay */}
-                <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-sm text-white text-[10px] font-mono border border-white/10">
-                  {currentPrinter.status === 'printing' && currentPrinter.currentJob
-                    ? `Layer ${currentPrinter.currentJob.layerCurrent}/${currentPrinter.currentJob.layerTotal} • ${currentPrinter.currentJob.progress}%`
-                    : 'Print Bed Ready'}
-                </div>
-
-                <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                  <div className="px-2.5 py-1 rounded bg-black/80 text-white font-mono text-[10px] border border-white/10">
-                    LIVE • {currentPrinter.cameraQuality || 'HD'} • 30 fps
-                  </div>
-                  <div className="px-2.5 py-1 rounded bg-black/80 text-white text-[11px] font-semibold truncate max-w-[65%]">
-                    {currentPrinter.status === 'printing'
-                      ? currentPrinter.currentJob?.name
-                      : `${currentPrinter.name} • Idle`}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Active Print Job Telemetry */}
-            {currentPrinter.status === 'printing' && currentPrinter.currentJob && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">
-                      Active Job
-                    </span>
-                    <h4 className="font-bold text-base text-slate-900">
-                      {currentPrinter.currentJob.name}
-                    </h4>
-                  </div>
-                  <span className="text-2xl font-black text-emerald-600">
-                    {currentPrinter.currentJob.progress}%
-                  </span>
-                </div>
-
-                {/* Live Progress Bar */}
-                <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden p-0.5 border border-slate-200">
-                  <div
-                    className="bg-emerald-500 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${currentPrinter.currentJob.progress}%` }}
-                  />
-                </div>
-
-                {/* Telemetry row */}
-                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="bg-slate-50 p-2 rounded-xl border border-slate-100">
-                    <span className="text-slate-400 block text-[10px]">CURRENT LAYER</span>
-                    <span className="font-bold text-slate-800">
-                      {currentPrinter.currentJob.layerCurrent} / {currentPrinter.currentJob.layerTotal}
-                    </span>
-                  </div>
-                  <div className="bg-slate-50 p-2 rounded-xl border border-slate-100">
-                    <span className="text-slate-400 block text-[10px]">ELAPSED TIME</span>
-                    <span className="font-bold text-slate-800">
-                      {Math.round(currentPrinter.currentJob.elapsedSeconds / 60)} min
-                    </span>
-                  </div>
-                  <div className="bg-slate-50 p-2 rounded-xl border border-slate-100">
-                    <span className="text-slate-400 block text-[10px]">FILAMENT MASS</span>
-                    <span className="font-bold text-slate-800">
-                      {currentPrinter.currentJob.filamentGrams}g
-                    </span>
-                  </div>
-                </div>
-
-                {/* Print Controls */}
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    onClick={handleTogglePrinterPlay}
-                    className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    <Pause className="w-3.5 h-3.5 text-white" />
-                    <span className="text-white">Pause</span>
-                  </button>
-                  <button
-                    onClick={() => setIsSkipModalOpen(true)}
-                    className="flex-1 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    <Ban className="w-3.5 h-3.5 text-amber-700" />
-                    <span>Skip Objects</span>
-                  </button>
-                  <button
-                    onClick={handleStopPrinter}
-                    className="flex-1 py-2.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    <Square className="w-3.5 h-3.5 text-red-700" />
-                    <span>Stop</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Bambu Handy Quick Utilities: Calibration, HMS, Timelapses */}
-            <div className="grid grid-cols-3 gap-2.5">
-              <button
-                onClick={() => setIsCalibrationModalOpen(true)}
-                className="bg-white hover:bg-indigo-50/50 rounded-2xl border border-slate-200 p-3 shadow-sm flex items-center gap-2.5 cursor-pointer transition text-left"
-              >
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
-                  <Wrench className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 block">Calibration</span>
-                  <span className="text-[10px] text-slate-400">Bed & Flow</span>
-                </div>
-              </button>
-
-              <button
-                onClick={() => setIsHmsModalOpen(true)}
-                className="bg-white hover:bg-rose-50/50 rounded-2xl border border-slate-200 p-3 shadow-sm flex items-center gap-2.5 cursor-pointer transition text-left"
-              >
-                <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
-                  <ShieldAlert className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 block">Printer Health</span>
-                  <span className="text-[10px] text-slate-400">
-                    {hmsAlerts.filter((a) => !a.resolved).length} Active
-                  </span>
-                </div>
-              </button>
-
-              <button
-                onClick={() => setIsTimelapseModalOpen(true)}
-                className="bg-white hover:bg-purple-50/50 rounded-2xl border border-slate-200 p-3 shadow-sm flex items-center gap-2.5 cursor-pointer transition text-left"
-              >
-                <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center flex-shrink-0">
-                  <Film className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-800 block">Timelapses</span>
-                  <span className="text-[10px] text-slate-400">{timelapses.length} SD Clips</span>
-                </div>
-              </button>
-            </div>
-
-            {/* Thermal Telemetry (Interactive Heaters) */}
-            <div className="grid grid-cols-3 gap-3">
-              {/* Nozzle */}
-              <div
-                onClick={() =>
-                  setTempModal({
-                    open: true,
-                    target: 'nozzle',
-                    currentTarget: currentPrinter.targetNozzleTemp,
-                  })
-                }
-                className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm text-center cursor-pointer hover:border-orange-300 transition"
-                title="Click to set nozzle temperature"
-              >
-                <div className="w-8 h-8 mx-auto rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center mb-1.5">
-                  <Flame className="w-4 h-4 text-orange-600" />
-                </div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                  NOZZLE
-                </span>
-                <div className="font-black text-base text-slate-900 mt-0.5">
-                  {currentPrinter.nozzleTemp}°C
-                </div>
-                <span className="text-[10px] text-emerald-600 font-semibold block">
-                  Target: {currentPrinter.targetNozzleTemp}°C ✎
-                </span>
-              </div>
-
-              {/* Heatbed */}
-              <div
-                onClick={() =>
-                  setTempModal({
-                    open: true,
-                    target: 'bed',
-                    currentTarget: currentPrinter.targetBedTemp,
-                  })
-                }
-                className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm text-center cursor-pointer hover:border-red-300 transition"
-                title="Click to set bed temperature"
-              >
-                <div className="w-8 h-8 mx-auto rounded-xl bg-red-50 text-red-600 flex items-center justify-center mb-1.5">
-                  <Thermometer className="w-4 h-4 text-red-600" />
-                </div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                  HEATBED
-                </span>
-                <div className="font-black text-base text-slate-900 mt-0.5">
-                  {currentPrinter.bedTemp}°C
-                </div>
-                <span className="text-[10px] text-emerald-600 font-semibold block">
-                  Target: {currentPrinter.targetBedTemp}°C ✎
-                </span>
-              </div>
-
-              {/* Chamber & Fan */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm text-center">
-                <div className="w-8 h-8 mx-auto rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-1.5">
-                  <Fan className="w-4 h-4 text-blue-600" />
-                </div>
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                  COOLING FAN
-                </span>
-                <div className="font-black text-base text-slate-900 mt-0.5">
-                  {currentPrinter.fanSpeed}%
-                </div>
-                <span className="text-[10px] text-slate-400">Chamber: {currentPrinter.chamberTemp}°C</span>
-              </div>
-            </div>
-
-            {/* AMS 4-Slot Filament System (Interactive) */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-emerald-600" />
-                  <h4 className="font-bold text-sm text-slate-900">4-Slot Filament Hub</h4>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold inline-flex items-center gap-1">
-                    <Droplets className="w-3 h-3" /> {currentPrinter.amsHumidity ?? 16}% RH • Dry
-                  </span>
-                </div>
-                <button
-                  onClick={handleToggleAmsAutoRefill}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border flex items-center gap-1 cursor-pointer transition ${
-                    (currentPrinter.amsAutoRefill ?? true)
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                      : 'bg-slate-50 border-slate-200 text-slate-500'
-                  }`}
-                >
-                  <RefreshCw className="w-3 h-3" />
-                  Auto-Refill {(currentPrinter.amsAutoRefill ?? true) ? 'ON' : 'OFF'}
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {currentPrinter.ams.map((slot) => (
-                  <div
-                    key={slot.slot}
-                    onClick={() => setEditingAmsSlot(slot)}
-                    className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 hover:border-emerald-400 hover:bg-emerald-50/20 cursor-pointer transition"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-slate-400">SLOT {slot.slot}</span>
-                      <div
-                        className="w-4 h-4 rounded-full border border-slate-300 shadow-sm"
-                        style={{ backgroundColor: slot.colorHex }}
-                      />
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-slate-800 block truncate">
-                        {slot.material}
-                      </span>
-                      <span className="text-[10px] text-slate-500 block truncate">
-                        {slot.colorName}
-                      </span>
-                    </div>
-                    <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                      <div
-                        className="h-full bg-emerald-500 rounded-full"
-                        style={{ width: `${slot.percentage}%` }}
-                      />
-                    </div>
-                    <span className="text-[9px] text-slate-400 block text-right font-mono">
-                      {slot.percentage}% remaining
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Printing Speed Mode */}
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-xs text-slate-800 flex items-center gap-1.5">
-                  <Gauge className="w-3.5 h-3.5 text-emerald-600" />
-                  Print Speed Dynamics
-                </span>
-                <span className="text-xs font-bold text-emerald-600 uppercase">
-                  {currentPrinter.speedMode}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-4 gap-2">
-                {[
-                  { mode: 'silent', label: 'Silent', speed: '50%' },
-                  { mode: 'standard', label: 'Standard', speed: '100%' },
-                  { mode: 'sport', label: 'Sport', speed: '180%' },
-                  { mode: 'ludicrous', label: 'Ludicrous', speed: '320%' },
-                ].map((s) => {
-                  const isActive = currentPrinter.speedMode === s.mode;
-                  return (
-                    <button
-                      key={s.mode}
-                      onClick={() => handleChangeSpeed(s.mode as any)}
-                      className={`py-2 px-1 rounded-xl text-center border transition cursor-pointer ${
-                        isActive
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-800 font-bold shadow-sm'
-                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100 font-medium'
-                      }`}
-                    >
-                      <span className="block text-[11px]">{s.label}</span>
-                      <span className="block text-[9px] text-slate-400">{s.speed}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Motion, Axis Control, Extruder & 3-Channel Fans */}
-            <AxisExtruderControlPanel
-              printer={currentPrinter}
-              onJogAxis={handleJogAxis}
-              onHomeAll={handleHomeAll}
-              onExtrudeAction={handleExtrudeAction}
-              onFanChange={handleFanChange}
-            />
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* =========================================================================
             TAB 3: ME (Real User Profile, Real History, Real Favorites)
             ========================================================================= */}
         {activeTab === 'me' && (
@@ -2552,15 +1186,15 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 <span className="text-[10px] font-medium text-slate-700">History ({printHistory.length})</span>
               </button>
 
-              {/* Print Queue */}
+              {/* Shop Store */}
               <button
-                onClick={() => setActiveTab('devices')}
+                onClick={() => setActiveTab('shop')}
                 className="p-1.5 rounded-xl hover:bg-slate-50 transition flex flex-col items-center gap-1 cursor-pointer"
               >
                 <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
-                  <ListOrdered className="w-4 h-4 text-blue-700" />
+                  <ShoppingBag className="w-4 h-4 text-blue-700" />
                 </div>
-                <span className="text-[10px] font-medium text-slate-700">Live Device</span>
+                <span className="text-[10px] font-medium text-slate-700">Shop</span>
               </button>
 
               {/* Browsing History */}
@@ -2735,22 +1369,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </button>
 
-              {/* Timelapses & SD Card Gallery */}
-              <button
-                onClick={() => setIsTimelapseModalOpen(true)}
-                className="w-full p-4 flex items-center justify-between hover:bg-slate-50 transition text-left cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
-                    <Film className="w-4 h-4 text-purple-600" />
-                  </div>
-                  <div>
-                    <span className="font-semibold text-sm text-slate-800 block">Timelapses & Saved Prints</span>
-                    <span className="text-[11px] text-slate-400">Watch recorded print timelapses & 1-tap reprint</span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
-              </button>
 
               {/* Cloud Sync Status (Admin Only) */}
               {isAdmin && (
@@ -2837,21 +1455,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
           >
             <ShoppingBag className="w-6 h-6" />
             <span className="text-[11px]">Shop</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('devices')}
-            className={`flex flex-col items-center gap-1 transition relative cursor-pointer ${
-              activeTab === 'devices' ? 'text-emerald-600 font-bold' : 'text-slate-400 hover:text-slate-600'
-            }`}
-          >
-            <div className="relative">
-              <Printer className="w-6 h-6" />
-              {currentPrinter?.status === 'printing' && (
-                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white animate-pulse" />
-              )}
-            </div>
-            <span className="text-[11px]">Devices</span>
           </button>
 
           <button
@@ -2986,170 +1589,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         </div>
       )}
 
-      {/* 2. Temperature Setter Dialog */}
-      {tempModal.open && (
-        <div className="fixed inset-0 z-[160] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                <Flame className="w-4 h-4 text-orange-500" />
-                Set {tempModal.target === 'nozzle' ? 'Nozzle / Hotend' : 'Heatbed'} Target
-              </h3>
-              <button
-                onClick={() => setTempModal({ open: false, target: 'nozzle', currentTarget: 0 })}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              {tempModal.target === 'nozzle' ? (
-                <>
-                  <button
-                    onClick={() => handleApplyTemperature(220)}
-                    className="p-2.5 bg-slate-50 hover:bg-orange-50 hover:text-orange-950 border border-slate-200 rounded-xl text-xs font-bold cursor-pointer"
-                  >
-                    220°C (PLA)
-                  </button>
-                  <button
-                    onClick={() => handleApplyTemperature(240)}
-                    className="p-2.5 bg-slate-50 hover:bg-orange-50 hover:text-orange-950 border border-slate-200 rounded-xl text-xs font-bold cursor-pointer"
-                  >
-                    240°C (PETG)
-                  </button>
-                  <button
-                    onClick={() => handleApplyTemperature(255)}
-                    className="p-2.5 bg-slate-50 hover:bg-orange-50 hover:text-orange-950 border border-slate-200 rounded-xl text-xs font-bold cursor-pointer"
-                  >
-                    255°C (ABS)
-                  </button>
-                  <button
-                    onClick={() => handleApplyTemperature(0)}
-                    className="p-2.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-xl text-xs font-bold col-span-3 cursor-pointer"
-                  >
-                    Turn Heater Off (0°C Cooldown)
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    onClick={() => handleApplyTemperature(55)}
-                    className="p-2.5 bg-slate-50 hover:bg-red-50 hover:text-red-950 border border-slate-200 rounded-xl text-xs font-bold cursor-pointer"
-                  >
-                    55°C (PLA)
-                  </button>
-                  <button
-                    onClick={() => handleApplyTemperature(70)}
-                    className="p-2.5 bg-slate-50 hover:bg-red-50 hover:text-red-950 border border-slate-200 rounded-xl text-xs font-bold cursor-pointer"
-                  >
-                    70°C (PETG)
-                  </button>
-                  <button
-                    onClick={() => handleApplyTemperature(90)}
-                    className="p-2.5 bg-slate-50 hover:bg-red-50 hover:text-red-950 border border-slate-200 rounded-xl text-xs font-bold cursor-pointer"
-                  >
-                    90°C (ABS)
-                  </button>
-                  <button
-                    onClick={() => handleApplyTemperature(0)}
-                    className="p-2.5 bg-blue-50 text-blue-800 border border-blue-200 rounded-xl text-xs font-bold col-span-3 cursor-pointer"
-                  >
-                    Turn Bed Off (0°C Cooldown)
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 3. AMS Slot Configurator */}
-      {editingAmsSlot && (
-        <div className="fixed inset-0 z-[160] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                <Layers className="w-4 h-4 text-emerald-600" />
-                Configure Filament Slot {editingAmsSlot.slot}
-              </h3>
-              <button onClick={() => setEditingAmsSlot(null)} className="text-slate-400 hover:text-slate-600 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-700">Material Grade</label>
-                <select
-                  value={editingAmsSlot.material}
-                  onChange={(e) => setEditingAmsSlot({ ...editingAmsSlot, material: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs cursor-pointer"
-                >
-                  <option value="PLA Basic">PLA Basic</option>
-                  <option value="PLA Matte">PLA Matte</option>
-                  <option value="PETG Basic">PETG Basic</option>
-                  <option value="TPU 95A">TPU 95A Flexible</option>
-                  <option value="PLA-CF">PLA Carbon Fiber</option>
-                  <option value="ABS Tough">ABS Engineering</option>
-                  <option value="Silk PLA">Silk Dual-Tone</option>
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-700">Color Swatch</label>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {[
-                    { name: 'Pure White', hex: '#F8FAFC' },
-                    { name: 'Charcoal Black', hex: '#1E293B' },
-                    { name: 'Emerald Green', hex: '#10B981' },
-                    { name: 'Crimson Red', hex: '#EF4444' },
-                    { name: 'Imperial Gold', hex: '#F59E0B' },
-                    { name: 'Cyan Blue', hex: '#06B6D4' },
-                    { name: 'Purple', hex: '#8B5CF6' },
-                  ].map((c) => (
-                    <button
-                      key={c.hex}
-                      type="button"
-                      onClick={() => setEditingAmsSlot({ ...editingAmsSlot, colorHex: c.hex, colorName: c.name })}
-                      className={`w-7 h-7 rounded-full border transition cursor-pointer ${
-                        editingAmsSlot.colorHex === c.hex ? 'ring-2 ring-emerald-500 scale-110' : 'border-slate-300'
-                      }`}
-                      style={{ backgroundColor: c.hex }}
-                      title={c.name}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex justify-between text-[11px]">
-                  <span className="font-bold text-slate-700">Spool Remaining</span>
-                  <span className="font-bold text-emerald-600">{editingAmsSlot.percentage}%</span>
-                </div>
-                <input
-                  type="range"
-                  min="5"
-                  max="100"
-                  value={editingAmsSlot.percentage}
-                  onChange={(e) => setEditingAmsSlot({ ...editingAmsSlot, percentage: Number(e.target.value) })}
-                  className="w-full accent-emerald-500 cursor-pointer"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleSaveAmsSlot(editingAmsSlot)}
-                className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer"
-              >
-                Save Spool Configuration
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 4. 3D Model WebGL Viewer Modal */}
+      {/* 2. 3D Model WebGL Viewer Modal */}
       {preview3DModel && (
         <div className="fixed inset-0 z-[150] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
@@ -3175,7 +1615,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
               <div className="flex gap-2">
                 <button
                   onClick={() => {
-                    setSendToPrinterProduct(preview3DModel);
+                    setCheckoutProduct(preview3DModel);
                     setPreview3DModel(null);
                   }}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
@@ -3198,88 +1638,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         </div>
       )}
 
-      {/* 5. Send To Printer Dialog */}
-      {sendToPrinterProduct && (
-        <div className="fixed inset-0 z-[150] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Printer className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-bold text-base text-slate-900">One-Tap 3D Print</h3>
-              </div>
-              <button
-                onClick={() => setSendToPrinterProduct(null)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center gap-3">
-              <img
-                src={sendToPrinterProduct.image_url}
-                alt={sendToPrinterProduct.name}
-                className="w-14 h-14 rounded-xl object-cover"
-              />
-              <div>
-                <h4 className="font-bold text-sm text-slate-800">{sendToPrinterProduct.name}</h4>
-                <p className="text-xs text-slate-500">
-                  Est: {sendToPrinterProduct.print_time} • {sendToPrinterProduct.filament_type}
-                </p>
-              </div>
-            </div>
-
-            {/* Target Printer */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">Target Connected Printer</label>
-              <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-800">{currentPrinter.name}</span>
-                <span className="text-[10px] text-emerald-600 font-bold uppercase">{currentPrinter.status}</span>
-              </div>
-            </div>
-
-            {/* Select AMS Spool */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">Select Loaded Material Slot</label>
-              <div className="grid grid-cols-2 gap-2">
-                {currentPrinter.ams.map((slot) => (
-                  <button
-                    key={slot.slot}
-                    type="button"
-                    onClick={() => setSelectedAmsSlot(slot.slot)}
-                    className={`p-2 rounded-xl border text-left flex items-center gap-2 transition cursor-pointer ${
-                      selectedAmsSlot === slot.slot
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold'
-                        : 'border-slate-200 bg-slate-50 text-slate-700'
-                    }`}
-                  >
-                    <div
-                      className="w-3.5 h-3.5 rounded-full border border-slate-300"
-                      style={{ backgroundColor: slot.colorHex }}
-                    />
-                    <div className="truncate">
-                      <span className="text-[11px] block truncate">
-                        Slot {slot.slot}: {slot.material}
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <button
-                onClick={handleStartPrint}
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/30 transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span className="text-white font-bold">Start Printing on {currentPrinter.name}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 7. Real Printing History Modal */}
+      {/* 3. Real Printing History Modal */}
       {isHistoryModalOpen && (
         <div className="fixed inset-0 z-[160] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 max-h-[80vh] flex flex-col">
@@ -3373,7 +1732,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                       <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => {
-                            setSendToPrinterProduct(p);
+                            setCheckoutProduct(p);
                             setIsFavoritesModalOpen(false);
                           }}
                           className="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-bold cursor-pointer"
@@ -3619,36 +1978,23 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         isOpen={isAiModalOpen}
         onClose={() => setIsAiModalOpen(false)}
         onSendToPrinter={(job) => {
-          if (currentPrinter.isRealHardware) {
-        sendRealPrinterCommand(currentPrinter, { type: 'stop' });
-      }
-      setPrinters((prev) =>
-            prev.map((p) => {
-              if (p.id === activePrinterId) {
-                return {
-                  ...p,
-                  status: 'printing',
-                  targetNozzleTemp: 220,
-                  targetBedTemp: 60,
-                  currentJob: {
-                    id: 'ai-job-' + Date.now(),
-                    name: job.name,
-                    progress: 2,
-                    elapsedSeconds: 15,
-                    totalSeconds: 3600 * 2,
-                    layerCurrent: 4,
-                    layerTotal: 340,
-                    filamentGrams: job.weight,
-                    startedAt: new Date().toLocaleTimeString(),
-                  },
-                };
-              }
-              return p;
-            })
-          );
-          setPrintSuccessToast(`AI Model "${job.name}" sent to ${currentPrinter.name}!`);
-          setActiveTab('devices');
-          setTimeout(() => setPrintSuccessToast(null), 5000);
+          const aiProduct: Product = {
+            id: 'ai-' + Date.now(),
+            name: job.name,
+            description: 'Custom AI Generated 3D Print',
+            category_slug: 'customized',
+            image_url: getPollinationsModelRenderUrl(job.name),
+            price_inr: 499,
+            print_time: '2h 15m',
+            filament_type: 'PLA+ / PETG',
+            infill_percentage: 20,
+            layer_height: '0.16mm Standard',
+            tags: ['AI Generated', 'Custom'],
+            is_featured: false,
+            download_available: true,
+          };
+          setIsAiModalOpen(false);
+          setCheckoutProduct(aiProduct);
         }}
         onOrderPrint={(name) => {
           const aiProduct: Product = {
@@ -3802,44 +2148,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         </div>
       )}
 
-      {currentPrinter && (
-        <>
-          <SkipObjectsModal
-            open={isSkipModalOpen}
-            onClose={() => setIsSkipModalOpen(false)}
-            printer={currentPrinter}
-            onToggleSkipObject={handleToggleSkipObject}
-          />
-          <HmsDiagnosticsModal
-            open={isHmsModalOpen}
-            onClose={() => setIsHmsModalOpen(false)}
-            printer={currentPrinter}
-            alerts={hmsAlerts}
-            onResolveAlert={handleResolveHmsAlert}
-            onScanTelemetry={handleScanTelemetryForHms}
-            onAddAiAlert={handleAddAiHmsAlert}
-          />
-          <CalibrationModal
-            open={isCalibrationModalOpen}
-            onClose={() => setIsCalibrationModalOpen(false)}
-            printer={currentPrinter}
-            onCalibrationComplete={handleCalibrationComplete}
-          />
-          <MakerPrintProfileModal
-            product={profilePrintProduct}
-            printer={currentPrinter}
-            onClose={() => setProfilePrintProduct(null)}
-            onStartPrint={handleProfilePrintStart}
-          />
-        </>
-      )}
-      <TimelapseSdCardModal
-        open={isTimelapseModalOpen}
-        onClose={() => setIsTimelapseModalOpen(false)}
-        clips={timelapses}
-        onReprintFile={handleReprintTimelapseClip}
-        onDeleteClip={handleDeleteTimelapse}
-      />
       <NotificationPrefsModal
         open={isNotifPrefsOpen}
         onClose={() => setIsNotifPrefsOpen(false)}
@@ -3854,11 +2162,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         onUpdateQty={handleUpdateCartQty}
         onRemoveItem={handleRemoveCartItem}
         onCheckoutCart={handleCheckoutCart}
-      />
-      <RealPrinterConnectModal
-        open={isRealPrinterModalOpen}
-        onClose={() => setIsRealPrinterModalOpen(false)}
-        onAddPrinter={handleAddRealPrinter}
       />
     </div>
   );
