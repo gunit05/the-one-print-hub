@@ -51,13 +51,20 @@ export function App() {
 
   // Admin ID & Password session gate (configurable via VITE_ADMIN_ID / VITE_ADMIN_PASSWORD)
   const ADMIN_ID = import.meta.env.VITE_ADMIN_ID || 'admin';
+  const ADMIN_EMAIL = 'admin@gmail.com';
   const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'theone@2026';
   const [adminAuthed, setAdminAuthed] = useState<boolean>(false);
   const [adminIdInput, setAdminIdInput] = useState('');
   const [adminPassInput, setAdminPassInput] = useState('');
   const [adminLoginError, setAdminLoginError] = useState('');
 
-  // Only show admin UI shortcuts when authenticated via /admin ID/Password
+  const isAdminAccount = (email?: string | null, role?: unknown) =>
+    Boolean(
+      (email && email.trim().toLowerCase() === ADMIN_EMAIL) ||
+      role === 'admin'
+    );
+
+  // Only show admin UI shortcuts when authenticated as Admin
   const isAdmin = adminAuthed;
 
   const navigateToView = (view: 'home' | 'admin') => {
@@ -93,28 +100,39 @@ export function App() {
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
-        setUserProfile({
+        const profile: UserProfile = {
           id: session.user.id,
           email: session.user.email,
           name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0],
           avatar_url: session.user.user_metadata?.avatar_url,
           provider: session.user.app_metadata?.provider,
-        });
+        };
+        setUserProfile(profile);
+        if (isAdminAccount(session.user.email, session.user.app_metadata?.role || session.user.user_metadata?.role)) {
+          setAdminAuthed(true);
+          navigateToView('admin');
+        }
       }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         setIsAuthModalOpen(false);
-        setUserProfile({
+        const profile: UserProfile = {
           id: session.user.id,
           email: session.user.email,
           name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0],
           avatar_url: session.user.user_metadata?.avatar_url,
           provider: session.user.app_metadata?.provider,
-        });
+        };
+        setUserProfile(profile);
+        if (isAdminAccount(session.user.email, session.user.app_metadata?.role || session.user.user_metadata?.role)) {
+          setAdminAuthed(true);
+          navigateToView('admin');
+        }
       } else {
         setUserProfile(null);
+        setAdminAuthed(false);
         setCurrentView('home');
       }
     });
@@ -169,15 +187,28 @@ export function App() {
     navigateToView('home');
   };
 
-  const handleAdminLogin = (e: React.FormEvent) => {
+  const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (adminIdInput.trim() === ADMIN_ID && adminPassInput === ADMIN_PASSWORD) {
+    const trimmedId = adminIdInput.trim().toLowerCase();
+    if ((trimmedId === ADMIN_ID.toLowerCase() || trimmedId === ADMIN_EMAIL) && adminPassInput === ADMIN_PASSWORD) {
       setAdminAuthed(true);
       setAdminLoginError('');
       setAdminPassInput('');
-    } else {
-      setAdminLoginError('Invalid Admin ID or Password');
+      return;
     }
+    if (trimmedId === ADMIN_EMAIL) {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: ADMIN_EMAIL,
+        password: adminPassInput,
+      });
+      if (!error && data.session?.user) {
+        setAdminAuthed(true);
+        setAdminLoginError('');
+        setAdminPassInput('');
+        return;
+      }
+    }
+    setAdminLoginError('Invalid Admin ID or Password');
   };
 
   // Admin panel view: when admin logs in, render ONLY AdminPanel until Sign Out
@@ -219,7 +250,7 @@ export function App() {
                   required
                   value={adminIdInput}
                   onChange={(e) => setAdminIdInput(e.target.value)}
-                  placeholder="Enter Admin ID"
+                  placeholder="admin@gmail.com or admin"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
@@ -253,7 +284,7 @@ export function App() {
         categories={categories}
         products={products}
         dbStatus={dbStatus}
-        userProfile={userProfile || { id: 'admin', name: ADMIN_ID, email: 'admin@theoneprinthub.com' }}
+        userProfile={userProfile || { id: 'admin', name: 'Admin', email: ADMIN_EMAIL }}
         onBack={handleLogout}
         onLogout={handleLogout}
         onRefresh={loadData}
@@ -328,6 +359,11 @@ export function App() {
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
+        onAdminLogin={() => {
+          setAdminAuthed(true);
+          setUserProfile({ id: 'admin', name: 'Admin', email: ADMIN_EMAIL });
+          navigateToView('admin');
+        }}
       />
 
       {/* Supabase Database Health & Setup Modal */}

@@ -24,8 +24,6 @@ import {
   Layers,
   Sparkles,
   ShieldCheck,
-  Upload,
-  Trash2,
   Package,
   Award,
   ShoppingCart,
@@ -47,8 +45,6 @@ import {
   CartItem,
   StoreItem,
   loadDynamicProducts,
-  saveDynamicProduct,
-  deleteDynamicProduct,
   loadPrintHistory,
   clearPrintHistory,
   loadFavorites,
@@ -88,7 +84,7 @@ interface TheOnePrintAppProps {
 
 export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   settings,
-  categories,
+  categories: _categories,
   products: propProducts,
   selectedCategory,
   onSelectCategory,
@@ -131,17 +127,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
       });
     }
   }, [propProducts]);
-  const [isUploadModelModalOpen, setIsUploadModelModalOpen] = useState<boolean>(false);
-  const [newModelForm, setNewModelForm] = useState({
-    name: '',
-    category_slug: 'customized',
-    description: '',
-    price_inr: 499,
-    print_time: '2h 30m',
-    filament_type: 'PLA+ Pure White',
-    tags: 'Functional, Custom',
-    imageUrl: '',
-  });
 
   // 2. REAL DYNAMIC HISTORY & WISHLISTS
   const [printHistory, setPrintHistory] = useState<PrintHistoryItem[]>(() => loadPrintHistory());
@@ -325,54 +310,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
     setTimeout(() => setPrintSuccessToast(null), 3500);
   };
 
-  // Add new dynamic model
-  const handleCreateNewModel = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newModelForm.name.trim()) return;
-
-    const newProduct: Product = {
-      id: 'prod-' + Date.now(),
-      name: newModelForm.name,
-      category_slug: newModelForm.category_slug,
-      description: newModelForm.description || 'Custom user uploaded 3D CAD model.',
-      price_inr: Number(newModelForm.price_inr) || 499,
-      print_time: newModelForm.print_time || '2h 15m',
-      filament_type: newModelForm.filament_type || 'PLA+ White',
-      infill_percentage: 20,
-      layer_height: '0.16mm Standard',
-      tags: newModelForm.tags.split(',').map((t) => t.trim()),
-      is_featured: false,
-      download_available: true,
-      image_url:
-        newModelForm.imageUrl.trim() ||
-        getPollinationsModelRenderUrl(newModelForm.name),
-    };
-
-    const updated = saveDynamicProduct(newProduct);
-    setDynamicProducts(updated);
-    setIsUploadModelModalOpen(false);
-    setNewModelForm({
-      name: '',
-      category_slug: 'customized',
-      description: '',
-      price_inr: 499,
-      print_time: '2h 30m',
-      filament_type: 'PLA+ Pure White',
-      tags: 'Functional, Custom',
-      imageUrl: '',
-    });
-    setPrintSuccessToast(`"${newProduct.name}" added to live 3D models feed!`);
-    setTimeout(() => setPrintSuccessToast(null), 4000);
-  };
-
-  const handleDeleteModel = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (confirm('Delete this model from catalog?')) {
-      const updated = deleteDynamicProduct(id);
-      setDynamicProducts(updated);
-    }
-  };
-
   // Filter products
   const filteredProducts = dynamicProducts.filter((p) => {
     const matchesSearch =
@@ -496,6 +433,36 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
 
             {/* Right Header Action Controls */}
             <div className="flex items-center gap-2 flex-shrink-0">
+              {/* Logged-in User ID Pill or Sign In Button */}
+              {userProfile ? (
+                <button
+                  onClick={() => setActiveTab('me')}
+                  className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded-xl text-xs transition cursor-pointer"
+                  title={`Signed in as ${userProfile.email || userProfile.name} (ID: ${userProfile.id})`}
+                >
+                  {userProfile.avatar_url ? (
+                    <img
+                      src={userProfile.avatar_url}
+                      alt={userProfile.name || 'User'}
+                      className="w-5 h-5 rounded-full object-cover"
+                    />
+                  ) : (
+                    <User className="w-4 h-4 text-emerald-600" />
+                  )}
+                  <span className="font-bold text-slate-800 max-w-[140px] truncate">
+                    {userProfile.email || userProfile.name}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  onClick={onOpenAuthModal}
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-emerald-50 text-slate-800 hover:text-emerald-700 border border-slate-200 rounded-xl text-xs font-bold transition cursor-pointer"
+                >
+                  <User className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Sign In</span>
+                </button>
+              )}
+
               {/* AI 3D Studio Trigger */}
               <button
                 onClick={() => setIsAiModalOpen(true)}
@@ -580,7 +547,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
             ========================================================================= */}
         {activeTab === 'models' && (
           <div className="flex-1 pb-28 md:pb-12 bg-[#F8F9FA] w-full">
-            {/* Top Search bar & Add Model button */}
+            {/* Top Search bar */}
             <div className="bg-white border-b border-slate-200/80 py-3.5 shadow-2xs">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
                 <div className="flex items-center gap-2">
@@ -602,16 +569,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                       </button>
                     )}
                   </div>
-
-                  {/* + Add / Upload 3D Model Button */}
-                  <button
-                    onClick={() => setIsUploadModelModalOpen(true)}
-                    className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition flex-shrink-0 cursor-pointer shadow-sm"
-                    title="Upload STL or Add Custom 3D Model"
-                  >
-                    <Upload className="w-3.5 h-3.5 text-white" />
-                    <span className="hidden sm:inline text-white font-bold">Add Model</span>
-                  </button>
                 </div>
 
                 {/* Sub-categories horizontal pill bar (Instagram/E-commerce style) */}
@@ -773,15 +730,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                   <Box className="w-10 h-10 text-emerald-500 mx-auto" />
                   <h3 className="text-base font-extrabold text-slate-900">No 3D Models Yet</h3>
                   <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    Upload your own 3D model or generate one from a text prompt using AI 3D Studio.
+                    New curated 3D models added by our studio will appear here, or preview a custom idea with AI 3D Studio.
                   </p>
                   <div className="flex items-center justify-center gap-2 pt-1">
-                    <button
-                      onClick={() => setIsUploadModelModalOpen(true)}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer"
-                    >
-                      + Add Model
-                    </button>
                     <button
                       onClick={() => setIsAiModalOpen(true)}
                       className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer"
@@ -910,15 +861,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                             >
                               <span className="text-white">Buy</span>
                             </button>
-                            {product.id.startsWith('prod-') && !['prod-glider', 'prod-charizard', 'prod-kettlebell', 'prod-organizer', 'prod-vase', 'prod-gear-cube', 'prod-dragon', 'prod-phone-stand'].includes(product.id) && (
-                              <button
-                                onClick={(e) => handleDeleteModel(product.id, e)}
-                                className="p-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-xs transition cursor-pointer"
-                                title="Delete model from catalog"
-                              >
-                                <Trash2 className="w-3.5 h-3.5 text-red-600" />
-                              </button>
-                            )}
                           </div>
                         </div>
                       </div>
@@ -1011,15 +953,9 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                   <ShoppingBag className="w-10 h-10 text-emerald-500 mx-auto" />
                   <h3 className="text-base font-extrabold text-slate-900">Store Catalog is Empty</h3>
                   <p className="text-xs text-slate-500 max-w-md mx-auto">
-                    Add a 3D model or create one with AI 3D Studio to list it in your store right away.
+                    Products added from the Admin Panel will appear here automatically.
                   </p>
                   <div className="flex items-center justify-center gap-2 pt-1">
-                    <button
-                      onClick={() => setIsUploadModelModalOpen(true)}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer"
-                    >
-                      + Add Product
-                    </button>
                     <button
                       onClick={() => setIsAiModalOpen(true)}
                       className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer"
@@ -1181,8 +1117,13 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                     )}
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-1.5">
+                    <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-1.5 flex-wrap">
                       {userProfile ? userProfile.name || userProfile.email : 'Sign In / Sign Up'}
+                      {userProfile?.provider && (
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">
+                          {userProfile.provider}
+                        </span>
+                      )}
                       {isAdmin && (
                         <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
                           ADMIN
@@ -1192,6 +1133,11 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                     <p className="text-xs text-slate-500">
                       {userProfile?.email ? userProfile.email : 'Tap to sync prints, quotes & favorites'}
                     </p>
+                    {userProfile?.id && (
+                      <p className="text-[11px] font-mono text-emerald-700 mt-0.5 break-all">
+                        User ID: {userProfile.id}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <ChevronRight className="w-5 h-5 text-slate-400" />
@@ -1509,122 +1455,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
       {/* =========================================================================
           INTERACTIVE DYNAMIC MODALS
           ========================================================================= */}
-
-      {/* 1. Add / Upload Custom 3D Model Modal */}
-      {isUploadModelModalOpen && (
-        <div className="fixed inset-0 z-[160] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <Upload className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-bold text-base text-slate-900">Add / Upload 3D Model</h3>
-              </div>
-              <button
-                onClick={() => setIsUploadModelModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateNewModel} className="space-y-3.5">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Model Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. GoPro Handlebar Mount, Spiral Planter..."
-                  value={newModelForm.name}
-                  onChange={(e) => setNewModelForm({ ...newModelForm, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">Category</label>
-                  <select
-                    value={newModelForm.category_slug}
-                    onChange={(e) => setNewModelForm({ ...newModelForm, category_slug: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none cursor-pointer"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">Price (₹ INR)</label>
-                  <input
-                    type="number"
-                    min="50"
-                    step="10"
-                    value={newModelForm.price_inr}
-                    onChange={(e) => setNewModelForm({ ...newModelForm, price_inr: Number(e.target.value) })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">Est. Print Time</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 1h 45m"
-                    value={newModelForm.print_time}
-                    onChange={(e) => setNewModelForm({ ...newModelForm, print_time: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">Filament Type</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. PLA+ Matte Black"
-                    value={newModelForm.filament_type}
-                    onChange={(e) => setNewModelForm({ ...newModelForm, filament_type: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Image URL / Preview</label>
-                <input
-                  type="url"
-                  placeholder="https://... (or leave empty for default 3D render)"
-                  value={newModelForm.imageUrl}
-                  onChange={(e) => setNewModelForm({ ...newModelForm, imageUrl: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700">Description</label>
-                <textarea
-                  rows={2}
-                  placeholder="Key features, slicing tolerances, infill recommendations..."
-                  value={newModelForm.description}
-                  onChange={(e) => setNewModelForm({ ...newModelForm, description: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/20 transition cursor-pointer"
-              >
-                Save & Add to 3D Models Feed
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* 2. 3D Model WebGL Viewer Modal */}
       {preview3DModel && (
@@ -2050,12 +1880,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
           };
           setIsAiModalOpen(false);
           setCheckoutProduct(aiProduct);
-        }}
-        onListModelInStore={(prod) => {
-          const updated = saveDynamicProduct(prod);
-          setDynamicProducts(updated);
-          setPrintSuccessToast(`✨ "${prod.name}" is now live in the store feed!`);
-          setTimeout(() => setPrintSuccessToast(null), 5000);
         }}
         onBuyNow={(prod) => {
           setIsAiModalOpen(false);
