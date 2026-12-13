@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { supabase, IS_SUPABASE_CONFIGURED } from '../lib/supabase';
-import { X, Mail, Lock, CheckCircle2, AlertCircle, ArrowRight, Sparkles } from 'lucide-react';
+import { X, Mail, Lock, User, CheckCircle2, AlertCircle, ArrowRight, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,7 +11,8 @@ interface AuthModalProps {
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
-  const [authMode, setAuthMode] = useState<'magic' | 'password' | 'signup'>('magic');
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -51,26 +52,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !ensureConfigured()) return;
+    if (!email || !password || !ensureConfigured()) return;
 
     try {
       setLoading(true);
       setMessage(null);
 
-      if (authMode === 'magic') {
-        const { error } = await supabase.auth.signInWithOtp({
-          email,
-          options: { emailRedirectTo: window.location.origin },
-        });
-        if (error) {
-          setMessage({ type: 'error', text: error.message });
-        } else {
-          setMessage({
-            type: 'success',
-            text: `Check your inbox at ${email}! We sent an instant sign-in link.`,
-          });
-        }
-      } else if (authMode === 'password') {
+      if (authMode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           setMessage({ type: 'error', text: error.message });
@@ -78,17 +66,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           onClose();
         }
       } else {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: {
+            data: { full_name: fullName.trim() || email.split('@')[0] },
+            emailRedirectTo: window.location.origin,
+          },
         });
         if (error) {
           setMessage({ type: 'error', text: error.message });
+        } else if (data.session) {
+          onClose();
         } else {
           setMessage({
             type: 'success',
-            text: `Account created! Check ${email} to confirm your email.`,
+            text: `Account created! Please check ${email} to verify your account.`,
           });
         }
       }
@@ -125,7 +118,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                 Welcome to The One Print Hub
               </h3>
               <p className="text-xs text-slate-500">
-                Sign in free with Google or Email
+                Sign in with Google or Email
               </p>
             </div>
           </div>
@@ -158,7 +151,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           </div>
         )}
 
-        {/* Google OAuth Button */}
+        {/* Top Google OAuth Button */}
         <Button
           type="button"
           disabled={loading}
@@ -195,11 +188,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           <div className="border-t border-slate-200 w-full" />
         </div>
 
-        {/* Email Mode Switcher */}
-        <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl text-[11px] font-bold">
+        {/* Normal Login / Sign Up Switcher */}
+        <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
           {[
-            { id: 'magic' as const, label: 'Magic Link' },
-            { id: 'password' as const, label: 'Password' },
+            { id: 'login' as const, label: 'Login' },
             { id: 'signup' as const, label: 'Sign Up' },
           ].map((m) => (
             <button
@@ -209,7 +201,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                 setAuthMode(m.id);
                 setMessage(null);
               }}
-              className={`py-1.5 rounded-lg cursor-pointer transition ${
+              className={`py-2 rounded-lg cursor-pointer transition ${
                 authMode === m.id ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-500'
               }`}
             >
@@ -218,8 +210,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
           ))}
         </div>
 
-        {/* Email Form */}
+        {/* Email & Password Form */}
         <form onSubmit={handleEmailSubmit} className="space-y-3">
+          {authMode === 'signup' && (
+            <div className="space-y-1">
+              <Label htmlFor="auth-name" className="text-xs font-bold text-slate-700">
+                Full Name
+              </Label>
+              <div className="relative">
+                <Input
+                  id="auth-name"
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Your Name"
+                  className="pr-9 rounded-xl text-xs"
+                />
+                <User className="h-4 w-4 absolute right-3 top-2.5 text-slate-400 pointer-events-none" />
+              </div>
+            </div>
+          )}
+
           <div className="space-y-1">
             <Label htmlFor="auth-email" className="text-xs font-bold text-slate-700">
               Email Address
@@ -238,26 +250,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          {authMode !== 'magic' && (
-            <div className="space-y-1">
-              <Label htmlFor="auth-password" className="text-xs font-bold text-slate-700">
-                Password
-              </Label>
-              <div className="relative">
-                <Input
-                  id="auth-password"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
-                  className="pr-9 rounded-xl text-xs"
-                />
-                <Lock className="h-4 w-4 absolute right-3 top-2.5 text-slate-400 pointer-events-none" />
-              </div>
+          <div className="space-y-1">
+            <Label htmlFor="auth-password" className="text-xs font-bold text-slate-700">
+              Password
+            </Label>
+            <div className="relative">
+              <Input
+                id="auth-password"
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 6 characters"
+                className="pr-9 rounded-xl text-xs"
+              />
+              <Lock className="h-4 w-4 absolute right-3 top-2.5 text-slate-400 pointer-events-none" />
             </div>
-          )}
+          </div>
 
           <Button
             type="submit"
@@ -267,11 +277,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             <span className="text-white">
               {loading
                 ? 'Please wait...'
-                : authMode === 'magic'
-                ? 'Send Magic Sign-In Link'
-                : authMode === 'password'
-                ? 'Sign In with Email'
-                : 'Create Free Account'}
+                : authMode === 'login'
+                ? 'Login'
+                : 'Create Account'}
             </span>
             <ArrowRight className="h-4 w-4 text-white" />
           </Button>
