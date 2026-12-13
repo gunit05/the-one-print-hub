@@ -170,7 +170,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs());
   const [makerStats, setMakerStats] = useState<MakerStats>(() => loadMakerStats());
   const [isNotifPrefsOpen, setIsNotifPrefsOpen] = useState<boolean>(false);
-  const [activeHighlightSlug, setActiveHighlightSlug] = useState<string | null>(null);
 
   // Shopping Platform & Cart State
   const [cart, setCart] = useState<CartItem[]>(() => loadCart());
@@ -756,59 +755,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                     <span>✦</span>
                   </div>
                 ))}
-              </div>
-            </div>
-
-            {/* Dynamic Story Highlights Bar (@theoneprinthub) */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-1">
-              <div className="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                    Highlights • @{settings.instagram || 'theoneprinthub'}
-                  </span>
-                  <a
-                    href={`https://www.instagram.com/${settings.instagram || 'theoneprinthub'}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[11px] font-bold text-emerald-700 hover:underline"
-                  >
-                    Follow on Instagram →
-                  </a>
-                </div>
-                <div className="flex items-center gap-4 overflow-x-auto no-scrollbar pb-1">
-                  {categories.map((cat) => {
-                    const thumb = dynamicProducts.find(
-                      (p) => p.category_slug.toLowerCase() === cat.slug.toLowerCase()
-                    )?.image_url;
-                    return (
-                      <button
-                        key={cat.id}
-                        onClick={() => setActiveHighlightSlug(cat.slug)}
-                        className="flex flex-col items-center gap-1.5 flex-shrink-0 group cursor-pointer"
-                      >
-                        <div className="w-16 h-16 rounded-full p-[2.5px] bg-gradient-to-tr from-amber-400 via-rose-500 to-emerald-500 group-hover:scale-105 transition-transform shadow-sm">
-                          <div className="w-full h-full rounded-full bg-white p-[2px] overflow-hidden flex items-center justify-center">
-                            {thumb ? (
-                              <img
-                                src={thumb}
-                                alt={cat.name}
-                                className="w-full h-full rounded-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full rounded-full bg-slate-100 flex items-center justify-center">
-                                <Box className="w-5 h-5 text-emerald-600" />
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        <span className="text-[10px] font-bold text-slate-700 max-w-[70px] truncate">
-                          {cat.name}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
             </div>
 
@@ -2243,69 +2189,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         prefs={notifPrefs}
         onChangePrefs={setNotifPrefs}
       />
-      {/* Highlight Story Viewer Modal */}
-      {activeHighlightSlug && (
-        <div className="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4 max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="font-extrabold text-sm text-slate-900 uppercase">
-                  {categories.find((c) => c.slug === activeHighlightSlug)?.name || activeHighlightSlug}
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  @{settings.instagram || 'theoneprinthub'} • Highlight Collection
-                </p>
-              </div>
-              <button
-                onClick={() => setActiveHighlightSlug(null)}
-                className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
-              {dynamicProducts.filter(
-                (p) => p.category_slug.toLowerCase() === activeHighlightSlug.toLowerCase()
-              ).length === 0 ? (
-                <div className="text-center py-8 px-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
-                  <Box className="w-8 h-8 text-emerald-500 mx-auto" />
-                  <p className="text-xs font-bold text-slate-800">No photos in this highlight yet</p>
-                  <p className="text-[11px] text-slate-500">
-                    Add products in this category via /admin or + Add Model to populate this highlight.
-                  </p>
-                </div>
-              ) : (
-                dynamicProducts
-                  .filter((p) => p.category_slug.toLowerCase() === activeHighlightSlug.toLowerCase())
-                  .map((p) => (
-                    <div
-                      key={p.id}
-                      className="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50"
-                    >
-                      <img src={p.image_url} alt={p.name} className="w-full h-48 object-cover" />
-                      <div className="p-3 flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <h4 className="font-bold text-xs text-slate-900 truncate">{p.name}</h4>
-                          <span className="text-xs font-extrabold text-emerald-700">₹{p.price_inr}</span>
-                        </div>
-                        <button
-                          onClick={() => {
-                            setActiveHighlightSlug(null);
-                            setCheckoutProduct(p);
-                          }}
-                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold cursor-pointer flex-shrink-0"
-                        >
-                          <span className="text-white">Buy Now</span>
-                        </button>
-                      </div>
-                    </div>
-                  ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
       <ShoppingCartModal
         open={isCartOpen}
         onClose={() => setIsCartOpen(false)}
