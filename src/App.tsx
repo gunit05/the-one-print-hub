@@ -52,9 +52,7 @@ export function App() {
   // Admin ID & Password session gate (configurable via VITE_ADMIN_ID / VITE_ADMIN_PASSWORD)
   const ADMIN_ID = import.meta.env.VITE_ADMIN_ID || 'admin';
   const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'theone@2026';
-  const [adminAuthed, setAdminAuthed] = useState<boolean>(() =>
-    typeof window !== 'undefined' && sessionStorage.getItem('theone_admin_authed') === 'true'
-  );
+  const [adminAuthed, setAdminAuthed] = useState<boolean>(false);
   const [adminIdInput, setAdminIdInput] = useState('');
   const [adminPassInput, setAdminPassInput] = useState('');
   const [adminLoginError, setAdminLoginError] = useState('');
@@ -166,9 +164,6 @@ export function App() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    if (typeof window !== 'undefined') {
-      sessionStorage.removeItem('theone_admin_authed');
-    }
     setAdminAuthed(false);
     setUserProfile(null);
     navigateToView('home');
@@ -177,9 +172,6 @@ export function App() {
   const handleAdminLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (adminIdInput.trim() === ADMIN_ID && adminPassInput === ADMIN_PASSWORD) {
-      if (typeof window !== 'undefined') {
-        sessionStorage.setItem('theone_admin_authed', 'true');
-      }
       setAdminAuthed(true);
       setAdminLoginError('');
       setAdminPassInput('');
