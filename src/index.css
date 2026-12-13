@@ -939,6 +939,37 @@ body {
 .auth-email-input { height: 44px; padding-right: 40px; color: #1b2b2d; background: #fbfdfc; border-color: #d6e2e0; border-radius: 8px; }
 .auth-email-input:focus { border-color: #50a99e; box-shadow: 0 0 0 3px rgba(8,127,118,0.1); }
 .auth-submit-button { width: 100%; height: 44px; margin-top: 4px; border-radius: 8px; }
+
+/* 3D Animated E-Commerce UI Utilities */
+@keyframes float3d {
+  0%, 100% { transform: translateY(0px) rotateX(0deg); }
+  50% { transform: translateY(-7px) rotateX(1.5deg); }
+}
+
+.animate-float-3d {
+  animation: float3d 5s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
+.card-3d-tilt {
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+.card-3d-tilt:hover {
+  transform: perspective(1000px) rotateX(2.5deg) rotateY(-2.5deg) translateY(-6px);
+  box-shadow: 0 22px 42px -12px rgba(15, 23, 42, 0.16), 0 8px 18px -6px rgba(16, 185, 129, 0.14);
+}
+
+.btn-3d {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.22);
+}
+
+.btn-3d:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.22);
+}
 .auth-message { display: flex; align-items: flex-start; gap: 9px; margin-top: 16px; padding: 11px 12px; border: 1px solid; border-radius: 8px; font-size: 0.78rem; line-height: 1.45; }
 .auth-message-success { color: #086b60; background: #eaf5f3; border-color: #c8e4df; }
 .auth-message-error { color: #a84332; background: #fff0eb; border-color: #f0c6ba; }
