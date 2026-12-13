@@ -188,8 +188,8 @@ export function App() {
     }
   };
 
-  // Admin panel view (ID & Password protected)
-  if (currentView === 'admin') {
+  // Admin panel view: when admin logs in, render ONLY AdminPanel until Sign Out
+  if (currentView === 'admin' || adminAuthed) {
     if (!adminAuthed) {
       return (
         <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans">
@@ -262,7 +262,7 @@ export function App() {
         products={products}
         dbStatus={dbStatus}
         userProfile={userProfile || { id: 'admin', name: ADMIN_ID, email: 'admin@theoneprinthub.com' }}
-        onBack={() => navigateToView('home')}
+        onBack={handleLogout}
         onLogout={handleLogout}
         onRefresh={loadData}
       />
