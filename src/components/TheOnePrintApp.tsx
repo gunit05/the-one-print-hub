@@ -736,6 +736,28 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
               </div>
             </div>
 
+            {/* Trendy Neon Marquee Ribbon */}
+            <div className="w-full overflow-hidden bg-[#D4FF2A] border-y border-slate-900/15 py-2.5 my-2 shadow-2xs select-none">
+              <div className="animate-marquee flex items-center gap-6 whitespace-nowrap text-[11px] sm:text-xs font-black tracking-widest uppercase text-slate-950">
+                {[0, 1].map((dup) => (
+                  <div key={dup} className="flex items-center gap-6 pr-6">
+                    <span>GYM &amp; FITNESS</span>
+                    <span>✦</span>
+                    <span>ANIME &amp; GAMING</span>
+                    <span>✦</span>
+                    <span>AESTHETIC DECOR</span>
+                    <span>✦</span>
+                    <span>TECH &amp; GADGETS</span>
+                    <span>✦</span>
+                    <span>CUSTOM &amp; GIFTS</span>
+                    <span>✦</span>
+                    <span>EXPRESS 48H DISPATCH</span>
+                    <span>✦</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {/* 3D Model Grid Feed */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6">
               <div className="flex items-center justify-between pb-3">
