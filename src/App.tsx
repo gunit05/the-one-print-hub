@@ -150,6 +150,23 @@ export function App() {
         return;
       }
 
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+      if (accessToken && refreshToken) {
+        const { data, error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (error) {
+          setAuthCallbackError(error.message);
+        } else if (data.session?.user) {
+          syncUserProfile(data.session);
+          verifyAdminAccess();
+        }
+        window.history.replaceState({}, '', window.location.pathname);
+        return;
+      }
+
       const authCode = searchParams.get('code');
       if (authCode) {
         const { data, error } = await supabase.auth.exchangeCodeForSession(authCode);
@@ -166,10 +183,11 @@ export function App() {
     void initAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      syncUserProfile(session);
       if (session?.user) {
+        syncUserProfile(session);
         window.setTimeout(verifyAdminAccess, 0);
       } else if (event === 'SIGNED_OUT') {
+        syncUserProfile(null);
         navigateToView('home');
       }
     });
