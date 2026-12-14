@@ -3,8 +3,10 @@ import { SiteSettings, Category, Product, InquiryFormData, AdminInquiry, Inquiry
 import { DEFAULT_SITE_SETTINGS, DEFAULT_CATEGORIES } from './defaultData';
 import { DynamicOrder, OrderLineItem } from './dynamicStore';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+const sanitizeEnv = (val?: string) => (val || '').replace(/[^\x20-\x7E]/g, '').trim();
+
+const SUPABASE_URL = sanitizeEnv(import.meta.env.VITE_SUPABASE_URL);
+const SUPABASE_KEY = sanitizeEnv(import.meta.env.VITE_SUPABASE_ANON_KEY);
 export const IS_SUPABASE_CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
 export const supabase = createClient(
