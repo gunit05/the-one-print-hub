@@ -66,4 +66,5 @@ export interface UserProfile {
   name?: string;
   avatar_url?: string;
   provider?: string;
+  role?: 'customer' | 'admin';
 }

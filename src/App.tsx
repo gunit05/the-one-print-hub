@@ -102,9 +102,10 @@ export function App() {
     const verifyAdminAccess = () => {
       void isPrintHubAdmin().then((authorized) => {
         setAdminAuthed(authorized);
-        if (authorized) navigateToView('admin');
+        setUserProfile((prev) => (prev ? { ...prev, role: authorized ? 'admin' : 'customer' } : prev));
       }).catch((error: unknown) => {
         setAdminAuthed(false);
+        setUserProfile((prev) => (prev ? { ...prev, role: 'customer' } : prev));
         console.error('Unable to verify admin access:', error);
       });
     };
@@ -354,7 +355,17 @@ export function App() {
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
-        onSignIn={(profile) => setUserProfile(profile)}
+        onSignIn={(profile) => {
+          setUserProfile(profile);
+          void isPrintHubAdmin()
+            .then((authorized) => {
+              setAdminAuthed(authorized);
+              setUserProfile((prev) => (prev ? { ...prev, role: authorized ? 'admin' : 'customer' } : prev));
+            })
+            .catch(() => {
+              setAdminAuthed(false);
+            });
+        }}
       />
 
       {/* Supabase Database Health & Setup Modal */}
