@@ -69,6 +69,54 @@ ALTER TABLE public.print_hub_admins ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.print_hub_admins FROM PUBLIC, anon, authenticated;
 GRANT ALL ON TABLE public.print_hub_admins TO service_role;
 
+CREATE TABLE IF NOT EXISTS public.users (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    email TEXT UNIQUE NOT NULL,
+    full_name TEXT,
+    avatar_url TEXT,
+    role TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin')),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    INSERT INTO public.users (id, email, full_name, avatar_url, role)
+    VALUES (
+        NEW.id,
+        lower(btrim(coalesce(NEW.email, ''))),
+        coalesce(NEW.raw_user_meta_data ->> 'full_name', NEW.raw_user_meta_data ->> 'name', split_part(coalesce(NEW.email, ''), '@', 1)),
+        coalesce(NEW.raw_user_meta_data ->> 'avatar_url', NEW.raw_user_meta_data ->> 'picture'),
+        'customer'
+    )
+    ON CONFLICT (id) DO UPDATE
+    SET email = EXCLUDED.email,
+        full_name = coalesce(EXCLUDED.full_name, public.users.full_name),
+        avatar_url = coalesce(EXCLUDED.avatar_url, public.users.avatar_url);
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+    AFTER INSERT OR UPDATE ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION public.handle_new_auth_user();
+
+INSERT INTO public.users (id, email, full_name, avatar_url, role)
+SELECT
+    id,
+    lower(btrim(coalesce(email, ''))),
+    coalesce(raw_user_meta_data ->> 'full_name', raw_user_meta_data ->> 'name', split_part(coalesce(email, ''), '@', 1)),
+    coalesce(raw_user_meta_data ->> 'avatar_url', raw_user_meta_data ->> 'picture'),
+    'customer'
+FROM auth.users
+WHERE email IS NOT NULL
+ON CONFLICT (id) DO NOTHING;
+
 CREATE OR REPLACE FUNCTION public.is_print_hub_admin()
 RETURNS BOOLEAN
 LANGUAGE sql
@@ -78,10 +126,26 @@ SET search_path = ''
 AS $$
     SELECT EXISTS (
         SELECT 1
+        FROM public.users
+        WHERE id = auth.uid()
+          AND role = 'admin'
+    ) OR EXISTS (
+        SELECT 1
         FROM public.print_hub_admins
         WHERE email = lower(btrim(coalesce(auth.jwt() ->> 'email', '')))
     );
 $$;
+
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users can view own profile" ON public.users;
+DROP POLICY IF EXISTS "Admins can update user roles" ON public.users;
+CREATE POLICY "Users can view own profile"
+    ON public.users FOR SELECT TO authenticated
+    USING (auth.uid() = id OR public.is_print_hub_admin());
+CREATE POLICY "Admins can update user roles"
+    ON public.users FOR UPDATE TO authenticated
+    USING (public.is_print_hub_admin())
+    WITH CHECK (public.is_print_hub_admin());
 
 REVOKE ALL ON FUNCTION public.is_print_hub_admin() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_print_hub_admin() TO authenticated;
