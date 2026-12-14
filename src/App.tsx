@@ -348,7 +348,9 @@ export function App() {
         dbStatus={dbStatus}
         canInstallPwa={canInstallPwa}
         onInstallPwa={handleInstallPwa}
-        onOpenAuthModal={() => setIsAuthModalOpen(true)}
+        onOpenAuthModal={() => {
+          if (!userProfile) setIsAuthModalOpen(true);
+        }}
         onOpenDbModal={() => setIsDbModalOpen(true)}
         onOpenAdmin={() => navigateToView('admin')}
         onLogout={handleLogout}
@@ -397,9 +399,9 @@ export function App() {
         </div>
       )}
 
-      {/* Supabase OAuth & Email Auth Modal */}
+      {/* Supabase OAuth & Email Auth Modal (disabled while a user is signed in) */}
       <AuthModal
-        isOpen={isAuthModalOpen}
+        isOpen={isAuthModalOpen && !userProfile}
         onClose={() => setIsAuthModalOpen(false)}
         onSignIn={(profile) => {
           setUserProfile(profile);

@@ -589,6 +589,37 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
           </div>
         </header>
 
+        {/* Signed-in User Bar (visible across all tabs; no other login allowed until Sign Out) */}
+        {userProfile && (
+          <div className="bg-emerald-50/90 border-b border-emerald-200/80 px-4 sm:px-6 lg:px-8 py-2">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
+                <span className="font-bold text-slate-900 truncate">
+                  {userProfile.name || userProfile.email}
+                </span>
+                {userProfile.email && (
+                  <span className="hidden sm:inline text-slate-600 truncate">
+                    ({userProfile.email})
+                  </span>
+                )}
+                <span className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 font-mono text-[11px] text-emerald-800">
+                  ID: {userProfile.id}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold uppercase">
+                  {isAdmin || userProfile.role === 'admin' ? 'ADMIN' : 'CUSTOMER'}
+                </span>
+              </div>
+              <button
+                onClick={onLogout}
+                className="px-2.5 py-1 rounded-lg bg-white hover:bg-red-50 text-red-600 border border-red-200 text-[11px] font-bold transition cursor-pointer"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* =========================================================================
             TAB 1: MODELS FEED (Real Dynamic 3D Models)
             ========================================================================= */}
