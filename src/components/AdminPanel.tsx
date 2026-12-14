@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { SiteSettings, Category, Product, UserProfile } from '../types';
-import { SupabaseStatus } from '../lib/supabase';
-import { supabase } from '../lib/supabase';
+import { DynamicOrder } from '../lib/dynamicStore';
+import { fetchCustomerOrders, SupabaseStatus, supabase, updatePrintHubOrderStatus, uploadProductImage } from '../lib/supabase';
 import {
   ArrowLeft, Package, Tag, Settings, Activity, LogOut,
   Plus, Pencil, Trash2, Save, X, RefreshCw, Database,
@@ -19,10 +19,13 @@ interface AdminPanelProps {
   onRefresh: () => void;
 }
 
-type AdminTab = 'overview' | 'products' | 'categories' | 'settings';
+type AdminTab = 'overview' | 'orders' | 'products' | 'categories' | 'settings';
 
 const FILAMENT_TYPES = ['PLA', 'ABS', 'PETG', 'TPU', 'ASA', 'PC', 'Nylon', 'Resin'];
 const LAYER_HEIGHTS = ['0.08mm', '0.1mm', '0.12mm', '0.16mm', '0.2mm', '0.28mm', '0.3mm'];
+const ORDER_STATUSES: DynamicOrder['orderStatus'][] = [
+  'Order Placed', 'In 3D Print Queue', 'Printing', 'Quality Check', 'Dispatched', 'Delivered', 'Cancelled',
+];
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   settings,
@@ -37,6 +40,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [orders, setOrders] = useState<DynamicOrder[]>([]);
 
   // Product form state
   const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(null);
@@ -52,6 +56,52 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const showFeedback = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
     setTimeout(() => setFeedback(null), 4000);
+  };
+
+  useEffect(() => {
+    if (activeTab !== 'orders') return;
+    let active = true;
+    setLoading(true);
+    fetchCustomerOrders()
+      .then((loadedOrders) => {
+        if (active) setOrders(loadedOrders);
+      })
+      .catch((err: unknown) => {
+        if (active) showFeedback('error', err instanceof Error ? err.message : 'Could not load orders.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeTab]);
+
+  const handleUpdateOrderStatus = async (orderId: string, status: DynamicOrder['orderStatus']) => {
+    setLoading(true);
+    try {
+      await updatePrintHubOrderStatus(orderId, status);
+      setOrders((current) => current.map((order) => order.id === orderId ? { ...order, orderStatus: status } : order));
+      showFeedback('success', 'Order status updated.');
+    } catch (err: unknown) {
+      showFeedback('error', err instanceof Error ? err.message : 'Could not update order.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleProductImageUpload = async (file?: File) => {
+    if (!file) return;
+    setLoading(true);
+    try {
+      const imageUrl = await uploadProductImage(file);
+      setEditingProduct((current) => current ? { ...current, image_url: imageUrl } : current);
+      showFeedback('success', 'Product image uploaded. Save the product to publish it.');
+    } catch (err: unknown) {
+      showFeedback('error', err instanceof Error ? err.message : 'Image upload failed.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   // ── Product CRUD ──────────────────────────────────────────────────────────
@@ -381,6 +431,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           <nav style={{ flex: 1, padding: '8px 0' }}>
             {[
               { id: 'overview', label: 'Overview', icon: <Activity style={{ width: '15px', height: '15px' }} /> },
+              { id: 'orders', label: 'Orders', icon: <Package style={{ width: '15px', height: '15px' }} /> },
               { id: 'products', label: 'Products', icon: <Package style={{ width: '15px', height: '15px' }} /> },
               { id: 'categories', label: 'Categories', icon: <Tag style={{ width: '15px', height: '15px' }} /> },
               { id: 'settings', label: 'Site Settings', icon: <Settings style={{ width: '15px', height: '15px' }} /> },
@@ -399,6 +450,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     background: '#1e1e26', color: '#9e9ea8'
                   }}>
                     {products.length}
+                  </span>
+                )}
+                {tab.id === 'orders' && (
+                  <span style={{
+                    marginLeft: 'auto', fontSize: '0.65rem', fontFamily: 'var(--font-mono)',
+                    padding: '1px 6px', borderRadius: '4px',
+                    background: '#1e1e26', color: '#9e9ea8'
+                  }}>
+                    {orders.length}
                   </span>
                 )}
                 {tab.id === 'categories' && (
@@ -710,9 +770,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       />
                     </div>
 
-                    {/* Image URL */}
+                    {/* Image URL and Storage upload */}
                     <div>
-                      <label style={labelStyle}>Image URL</label>
+                      <label style={labelStyle}>Product Image (JPG, PNG, or WebP; max 5 MB)</label>
+                      <input
+                        style={{ ...inputStyle, marginBottom: '8px' }}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={loading}
+                        onChange={(e) => {
+                          void handleProductImageUpload(e.target.files?.[0]);
+                          e.currentTarget.value = '';
+                        }}
+                      />
+                      <label style={labelStyle}>Or use an existing image URL</label>
                       <input
                         style={inputStyle}
                         value={editingProduct.image_url || ''}
@@ -864,6 +935,64 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* ── ORDERS ───────────────────────────────────────────────────── */}
+          {activeTab === 'orders' && (
+            <div>
+              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', fontWeight: 900, color: '#fff' }}>
+                Customer Orders
+              </h1>
+              <p style={{ fontSize: '0.78rem', color: '#60606e', fontFamily: 'var(--font-mono)', margin: '4px 0 24px' }}>
+                COD orders saved in Supabase • Update status to show tracking progress
+              </p>
+              {orders.length === 0 ? (
+                <div style={{ background: '#0d0d11', border: '1px solid #1e1e26', borderRadius: '12px', padding: '40px', textAlign: 'center', color: '#9e9ea8' }}>
+                  {loading ? 'Loading orders…' : 'No customer orders yet.'}
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: '12px' }}>
+                  {orders.map((order) => (
+                    <article key={order.id} style={{ background: '#0d0d11', border: '1px solid #1e1e26', borderRadius: '14px', padding: '18px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap' }}>
+                        <div>
+                          <div style={{ color: '#fff', fontWeight: 800, fontFamily: 'var(--font-mono)' }}>
+                            {order.orderNumber || order.id}
+                          </div>
+                          <div style={{ color: '#80808d', fontSize: '0.72rem', marginTop: '4px' }}>
+                            Track code: {order.trackingNumber} · {order.createdAt}
+                          </div>
+                        </div>
+                        <div style={{ color: '#fff', fontWeight: 800 }}>₹{order.totalPrice.toLocaleString('en-IN')} · COD</div>
+                      </div>
+                      <div style={{ margin: '14px 0', color: '#d1d1db', fontSize: '0.82rem' }}>
+                        {(order.items || []).map((item) => `${item.productName} × ${item.quantity} (${item.material})`).join(', ') || order.productName}
+                      </div>
+                      <div style={{ color: '#9e9ea8', fontSize: '0.75rem', lineHeight: 1.6 }}>
+                        {order.shippingAddress.fullName} · {order.shippingAddress.phone}<br />
+                        {order.shippingAddress.address}, {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.pincode}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '14px', flexWrap: 'wrap' }}>
+                        <label htmlFor={`order-status-${order.id}`} style={{ color: '#80808d', fontSize: '0.7rem', fontFamily: 'var(--font-mono)' }}>
+                          ORDER STATUS
+                        </label>
+                        <select
+                          id={`order-status-${order.id}`}
+                          value={order.orderStatus}
+                          disabled={loading}
+                          onChange={(event) => {
+                            void handleUpdateOrderStatus(order.id, event.target.value as DynamicOrder['orderStatus']);
+                          }}
+                          style={{ ...inputStyle, width: 'auto', minWidth: '190px' }}
+                        >
+                          {ORDER_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+                        </select>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

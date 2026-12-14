@@ -6,7 +6,6 @@ import {
   ShoppingCart,
   Plus,
   Minus,
-  Award,
   Truck,
 } from 'lucide-react';
 import { NotificationPrefs, CartItem } from '../lib/dynamicStore';
@@ -98,7 +97,6 @@ interface ShoppingCartModalProps {
   open: boolean;
   onClose: () => void;
   cart: CartItem[];
-  makerPoints: number;
   onUpdateQty: (id: string, delta: number) => void;
   onRemoveItem: (id: string) => void;
   onCheckoutCart: (details: {
@@ -108,58 +106,62 @@ interface ShoppingCartModalProps {
     city: string;
     state: string;
     pincode: string;
-    paymentMethod: 'UPI' | 'COD';
-    useRewards: boolean;
-    discountInr: number;
-    pointsUsed: number;
-  }) => void;
+  }) => Promise<void>;
 }
 
 export const ShoppingCartModal: React.FC<ShoppingCartModalProps> = ({
   open,
   onClose,
   cart,
-  makerPoints,
   onUpdateQty,
   onRemoveItem,
   onCheckoutCart,
 }) => {
   const [step, setStep] = useState<'cart' | 'shipping'>('cart');
-  const [useRewards, setUseRewards] = useState(false);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [city, setCity] = useState('');
   const [stateName, setStateName] = useState('');
   const [pincode, setPincode] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'COD'>('UPI');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
 
   if (!open) return null;
 
   const subtotal = cart.reduce((sum, item) => sum + item.price_inr * item.quantity, 0);
-  const maxRedeemablePts = Math.floor(makerPoints / 100) * 100;
-  const maxDiscount = Math.min(Math.floor(subtotal * 0.25), (maxRedeemablePts / 100) * 50);
-  const discountInr = useRewards ? maxDiscount : 0;
-  const pointsUsed = useRewards ? Math.ceil((discountInr / 50) * 100) : 0;
   const shippingFee = subtotal >= 999 || subtotal === 0 ? 0 : 79;
-  const finalTotal = Math.max(0, subtotal - discountInr + shippingFee);
+  const finalTotal = subtotal + shippingFee;
 
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !phone.trim() || !address.trim()) return;
-    onCheckoutCart({
-      fullName,
-      phone,
-      address,
-      city: city || 'Mumbai',
-      state: stateName || 'Maharashtra',
-      pincode: pincode || '400001',
-      paymentMethod,
-      useRewards,
-      discountInr,
-      pointsUsed,
-    });
-    setStep('cart');
+    const digits = phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    if (!/^[6-9]\d{9}$/.test(digits)) {
+      setCheckoutError('Enter a valid Indian 10-digit mobile number.');
+      return;
+    }
+    if (!/^[1-9]\d{5}$/.test(pincode.trim())) {
+      setCheckoutError('Enter a valid 6-digit PIN code.');
+      return;
+    }
+
+    setCheckoutError('');
+    setIsSubmitting(true);
+    try {
+      await onCheckoutCart({
+        fullName: fullName.trim(),
+        phone: digits,
+        address: address.trim(),
+        city: city.trim(),
+        state: stateName.trim(),
+        pincode: pincode.trim(),
+      });
+      setStep('cart');
+    } catch (error) {
+      setCheckoutError(error instanceof Error ? error.message : 'Order could not be placed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -223,7 +225,8 @@ export const ShoppingCartModal: React.FC<ShoppingCartModalProps> = ({
                     <span className="text-xs font-bold w-5 text-center">{item.quantity}</span>
                     <button
                       onClick={() => onUpdateQty(item.id, 1)}
-                      className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-100 cursor-pointer"
+                      disabled={item.quantity >= 20}
+                      className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
                     >
                       <Plus className="w-3 h-3 text-slate-700" />
                     </button>
@@ -238,45 +241,11 @@ export const ShoppingCartModal: React.FC<ShoppingCartModalProps> = ({
               ))}
             </div>
 
-            {makerPoints >= 100 && (
-              <div
-                onClick={() => setUseRewards(!useRewards)}
-                className={`p-3 rounded-2xl border flex items-center justify-between cursor-pointer transition ${
-                  useRewards ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <Award className="w-4 h-4 text-amber-600" />
-                  <div>
-                    <span className="text-xs font-bold text-slate-800 block">
-                      Redeem Creator Rewards ({makerPoints} pts)
-                    </span>
-                    <span className="text-[10px] text-slate-500">
-                      Save ₹{maxDiscount} on this order
-                    </span>
-                  </div>
-                </div>
-                <span
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                    useRewards ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {useRewards ? 'Applied' : 'Apply'}
-                </span>
-              </div>
-            )}
-
             <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1 text-xs">
               <div className="flex justify-between text-slate-600">
                 <span>Subtotal</span>
                 <span>₹{subtotal.toLocaleString('en-IN')}</span>
               </div>
-              {discountInr > 0 && (
-                <div className="flex justify-between text-amber-700 font-semibold">
-                  <span>Rewards Discount ({pointsUsed} pts)</span>
-                  <span>-₹{discountInr}</span>
-                </div>
-              )}
               <div className="flex justify-between text-slate-600">
                 <span className="flex items-center gap-1">
                   <Truck className="w-3 h-3" /> Delivery
@@ -321,45 +290,43 @@ export const ShoppingCartModal: React.FC<ShoppingCartModalProps> = ({
             />
             <div className="grid grid-cols-3 gap-2">
               <input
+                required
                 placeholder="City"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
               />
               <input
+                required
                 placeholder="State"
                 value={stateName}
                 onChange={(e) => setStateName(e.target.value)}
                 className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
               />
               <input
+                required
                 placeholder="Pincode"
                 value={pincode}
-                onChange={(e) => setPincode(e.target.value)}
+                maxLength={6}
+                onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
                 className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              {(['UPI', 'COD'] as const).map((pm) => (
-                <button
-                  type="button"
-                  key={pm}
-                  onClick={() => setPaymentMethod(pm)}
-                  className={`py-2 rounded-xl border text-xs font-bold cursor-pointer ${
-                    paymentMethod === pm
-                      ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-                      : 'bg-slate-50 border-slate-200 text-slate-600'
-                  }`}
-                >
-                  {pm === 'UPI' ? 'UPI / Instant Pay' : 'Cash on Delivery'}
-                </button>
-              ))}
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900">
+              <span className="font-bold">Cash on Delivery</span> — pay when the parcel arrives.
             </div>
+
+            {checkoutError && (
+              <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+                {checkoutError}
+              </div>
+            )}
 
             <div className="flex items-center gap-2 pt-2">
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => setStep('cart')}
                 className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-bold text-slate-700 cursor-pointer"
               >
@@ -367,9 +334,12 @@ export const ShoppingCartModal: React.FC<ShoppingCartModalProps> = ({
               </button>
               <button
                 type="submit"
-                className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-md"
+                disabled={isSubmitting}
+                className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white rounded-xl text-xs font-bold cursor-pointer shadow-md"
               >
-                <span className="text-white">Place Order • ₹{finalTotal.toLocaleString('en-IN')}</span>
+                <span className="text-white">
+                  {isSubmitting ? 'Saving order…' : `Place COD Order • ₹${finalTotal.toLocaleString('en-IN')}`}
+                </span>
               </button>
             </div>
           </form>

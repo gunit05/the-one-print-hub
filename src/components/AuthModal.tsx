@@ -8,13 +8,9 @@ import { Label } from '@/components/ui/label';
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAdminLogin?: () => void;
 }
 
-const ADMIN_EMAIL = 'admin@gmail.com';
-const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'theone@2026';
-
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLogin }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -66,24 +62,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAdminLo
         const cleanEmail = email.trim().toLowerCase();
         const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
         if (error) {
-          if (cleanEmail === ADMIN_EMAIL && password === ADMIN_PASSWORD && onAdminLogin) {
-            onAdminLogin();
-            onClose();
-            return;
-          }
           setMessage({ type: 'error', text: error.message });
         } else {
           onClose();
         }
       } else {
         const cleanEmail = email.trim().toLowerCase();
-        if (cleanEmail === ADMIN_EMAIL) {
-          setMessage({
-            type: 'error',
-            text: 'admin@gmail.com is reserved for Admin access. Please switch to Login.',
-          });
-          return;
-        }
         const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
           password,

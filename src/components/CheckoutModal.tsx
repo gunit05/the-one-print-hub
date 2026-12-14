@@ -7,13 +7,13 @@ import {
   Clock,
   MapPin,
   CreditCard,
-  QrCode,
   DollarSign,
   MessageCircle,
   Printer,
 } from 'lucide-react';
 import { Product } from '../types';
-import { DynamicOrder, saveDynamicOrder } from '../lib/dynamicStore';
+import { DynamicOrder } from '../lib/dynamicStore';
+import { placePrintHubOrder } from '../lib/supabase';
 
 interface CheckoutModalProps {
   product: Product | null;
@@ -45,6 +45,15 @@ const INFILL_OPTIONS = [
   { value: 60, label: '60% Heavy-Duty', desc: 'Maximum structural load' },
 ];
 
+const ORDER_STEPS: DynamicOrder['orderStatus'][] = [
+  'Order Placed',
+  'In 3D Print Queue',
+  'Printing',
+  'Quality Check',
+  'Dispatched',
+  'Delivered',
+];
+
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   product,
   onClose,
@@ -69,85 +78,69 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [pincode, setPincode] = useState<string>('');
 
   // Payment state
-  const [paymentMethod, setPaymentMethod] = useState<'COD' | 'UPI' | 'WhatsApp'>('COD');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [confirmedOrder, setConfirmedOrder] = useState<DynamicOrder | null>(null);
+  const [submissionError, setSubmissionError] = useState('');
 
   // Financial Calculations
   const unitPrice = product.price_inr + selectedMaterial.extraPrice;
   const subtotal = unitPrice * quantity;
-  const shippingFee = subtotal >= 499 ? 0 : 49;
+  const shippingFee = subtotal >= 999 ? 0 : 79;
   const grandTotal = subtotal + shippingFee;
 
   // Handle Order Placement
-  const handlePlaceOrder = (e: React.FormEvent) => {
+  const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!fullName.trim() || !phone.trim() || !address.trim() || !city.trim() || !pincode.trim()) {
-      alert('Please fill in all delivery address details.');
+    const digits = phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    if (!/^[6-9]\d{9}$/.test(digits)) {
+      setSubmissionError('Please enter a valid Indian 10-digit mobile number.');
+      return;
+    }
+    if (!/^[1-9]\d{5}$/.test(pincode.trim())) {
+      setSubmissionError('Please enter a valid 6-digit PIN code.');
       return;
     }
 
-    if (phone.replace(/\D/g, '').length < 10) {
-      alert('Please enter a valid 10-digit phone/WhatsApp number.');
-      return;
-    }
-
+    setSubmissionError('');
     setIsSubmitting(true);
-
-    const orderId = `TOPH-${Math.floor(10000 + Math.random() * 90000)}`;
-
-    const newOrder: DynamicOrder = {
-      id: orderId,
-      productId: product.id,
-      productName: product.name,
-      productImage: product.image_url,
-      quantity,
-      material: selectedMaterial.name,
-      colorName: selectedColor.name,
-      colorHex: selectedColor.hex,
-      infill: selectedInfill,
-      customNotes: customNotes.trim() || undefined,
-      pricePerUnit: unitPrice,
-      totalPrice: grandTotal,
-      shippingAddress: {
+    try {
+      const newOrder = await placePrintHubOrder([{
+        productId: product.id,
+        quantity,
+        material: selectedMaterial.name,
+        colorName: selectedColor.name,
+        colorHex: selectedColor.hex,
+        infill: selectedInfill,
+        customNotes: customNotes.trim(),
+      }], {
         fullName: fullName.trim(),
-        phone: phone.trim(),
+        phone: digits,
         address: address.trim(),
         city: city.trim(),
         state: state.trim(),
         pincode: pincode.trim(),
-      },
-      paymentMethod,
-      paymentStatus: paymentMethod === 'COD' ? 'Cash on Delivery' : paymentMethod === 'UPI' ? 'Paid' : 'Pending',
-      orderStatus: 'Order Placed',
-      createdAt: 'Just now',
-      trackingNumber: `TRK-${Math.floor(100000 + Math.random() * 900000)}`,
-    };
-
-    setTimeout(() => {
-      saveDynamicOrder(newOrder);
+      });
       setConfirmedOrder(newOrder);
-      setIsSubmitting(false);
-
-      if (onOrderSuccess) {
-        onOrderSuccess(newOrder);
-      }
-
-      // Confetti burst
+      onOrderSuccess?.(newOrder);
       confetti({
         particleCount: 100,
         spread: 70,
         origin: { y: 0.6 },
         colors: ['#00AE42', '#F59E0B', '#3B82F6', '#8B5CF6'],
       });
-    }, 800);
+    } catch (err: unknown) {
+      setSubmissionError(err instanceof Error ? err.message : 'Order could not be placed. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // WhatsApp Order Link Generator
   const generateWhatsAppLink = (order: DynamicOrder) => {
     const text = encodeURIComponent(
-      `*NEW 3D PRINT ORDER #${order.id}*\n` +
+      `*NEW 3D PRINT ORDER #${order.orderNumber || order.id}*\n` +
+      `Tracking code: ${order.trackingNumber || 'available in the order receipt'}\n` +
       `--------------------------------\n` +
       `*Item:* ${order.productName} (Qty: ${order.quantity})\n` +
       `*Material:* ${order.material}\n` +
@@ -167,12 +160,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     return `https://wa.me/${whatsappNumber.replace(/\D/g, '')}?text=${text}`;
   };
 
-  // Dynamic UPI Payment QR Code URL
-  const upiId = 'mukul3dprint@okhdfcbank';
-  const upiQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-    `upi://pay?pa=${upiId}&pn=TheOnePrintHub&am=${grandTotal}&cu=INR&tn=Order_${product.id.substring(0, 8)}`
-  )}`;
-
   return (
     <div className="fixed inset-0 z-[180] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
       <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col animate-scale-in">
@@ -191,7 +178,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </h3>
               <p className="text-xs text-slate-500">
                 {confirmedOrder
-                  ? `Order ID: #${confirmedOrder.id} • Estimated Delivery in 3-5 Days`
+                  ? `Order #${confirmedOrder.orderNumber} • Track with ${confirmedOrder.trackingNumber}`
                   : 'Configure material, enter delivery address & confirm instant 3D print order'}
               </p>
             </div>
@@ -216,18 +203,18 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <CheckCircle2 className="w-10 h-10" />
               </div>
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">Payment & Booking Verified</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">Cash on Delivery • Order saved</span>
                 <h4 className="text-xl sm:text-2xl font-black text-slate-900">Thank You for Your Order!</h4>
                 <p className="text-xs text-slate-600 mt-1 max-w-md mx-auto">
-                  Your model has been scheduled on our high-speed CoreXY print farm. You will receive real-time dispatch updates via SMS & WhatsApp.
+                    We have saved your order. Keep the tracking code below and contact us on WhatsApp for updates.
                 </p>
               </div>
 
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-emerald-200 shadow-sm text-xs font-mono font-bold text-slate-800">
-                <span>ORDER ID:</span>
-                <span className="text-emerald-700 font-extrabold">{confirmedOrder.id}</span>
+                <span>ORDER:</span>
+                <span className="text-emerald-700 font-extrabold">{confirmedOrder.orderNumber}</span>
                 <span className="text-slate-300">|</span>
-                <span>TRACKING:</span>
+                <span>TRACK:</span>
                 <span className="text-slate-600">{confirmedOrder.trackingNumber}</span>
               </div>
             </div>
@@ -238,27 +225,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <Clock className="w-3.5 h-3.5 text-emerald-600" />
                 Live Order & Production Timeline
               </h5>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-600 mx-auto" />
-                  <span className="font-bold text-slate-900 block">1. Order Placed</span>
-                  <span className="text-[10px] text-emerald-700">Verified</span>
-                </div>
-                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-1">
-                  <div className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping mx-auto" />
-                  <span className="font-bold text-slate-900 block">2. Slicing CAD</span>
-                  <span className="text-[10px] text-amber-700">In Progress</span>
-                </div>
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 opacity-70">
-                  <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mx-auto" />
-                  <span className="font-semibold text-slate-700 block">3. 3D Printing</span>
-                  <span className="text-[10px] text-slate-400">CoreXY Farm</span>
-                </div>
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1 opacity-70">
-                  <div className="w-2.5 h-2.5 rounded-full bg-slate-300 mx-auto" />
-                  <span className="font-semibold text-slate-700 block">4. Dispatched</span>
-                  <span className="text-[10px] text-slate-400">3-5 Days Courier</span>
-                </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center text-xs">
+                {ORDER_STEPS.map((step, index) => {
+                  const reached = ORDER_STEPS.indexOf(confirmedOrder.orderStatus) >= index;
+                  return (
+                    <div key={step} className={`p-3 rounded-xl space-y-1 border ${
+                      reached ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'
+                    }`}>
+                      <div className={`w-2.5 h-2.5 rounded-full mx-auto ${reached ? 'bg-emerald-600' : 'bg-slate-300'}`} />
+                      <span className="font-bold text-slate-900 block">{step}</span>
+                      <span className={`text-[10px] ${reached ? 'text-emerald-700' : 'text-slate-400'}`}>
+                        {reached ? 'Complete' : 'Pending'}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -290,7 +271,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                   <div className="flex justify-between">
                     <span>Payment Status:</span>
-                    <span className="font-bold text-emerald-700">{confirmedOrder.paymentStatus}</span>
+                    <span className="font-bold text-slate-700">{confirmedOrder.paymentStatus}</span>
                   </div>
                 </div>
               </div>
@@ -358,7 +339,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
                     <span>Order Quantity</span>
-                    <span className="text-slate-400 font-normal">Bulk discount available</span>
+                    <span className="text-slate-400 font-normal">Up to 20 per order</span>
                   </label>
                   <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-xl border border-slate-200 w-fit">
                     <button
@@ -371,7 +352,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <span className="w-8 text-center font-extrabold text-sm text-slate-900">{quantity}</span>
                     <button
                       type="button"
-                      onClick={() => setQuantity(quantity + 1)}
+                      disabled={quantity >= 20}
+                      onClick={() => setQuantity(Math.min(20, quantity + 1))}
                       className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-100 transition flex items-center justify-center cursor-pointer"
                     >
                       +
@@ -533,7 +515,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         placeholder="6 digits"
                         maxLength={6}
                         value={pincode}
-                        onChange={(e) => setPincode(e.target.value)}
+                        onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
                         className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-800"
                       />
                     </div>
@@ -553,67 +535,19 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                 </div>
 
-                {/* Payment Selection */}
+                {/* Cash on Delivery */}
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5">
                   <h4 className="font-bold text-xs uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                     <CreditCard className="w-4 h-4 text-emerald-600" />
                     Payment Method
                   </h4>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('COD')}
-                      className={`p-2.5 rounded-xl border text-center transition cursor-pointer ${
-                        paymentMethod === 'COD'
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      <DollarSign className="w-4 h-4 mx-auto mb-1" />
-                      <div className="font-bold text-xs">Cash on Delivery</div>
-                      <div className="text-[9px] opacity-80">Pay on Arrival</div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('UPI')}
-                      className={`p-2.5 rounded-xl border text-center transition cursor-pointer ${
-                        paymentMethod === 'UPI'
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      <QrCode className="w-4 h-4 mx-auto mb-1" />
-                      <div className="font-bold text-xs">Instant UPI QR</div>
-                      <div className="text-[9px] opacity-80">GPay, PhonePe</div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setPaymentMethod('WhatsApp')}
-                      className={`p-2.5 rounded-xl border text-center transition cursor-pointer ${
-                        paymentMethod === 'WhatsApp'
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      <MessageCircle className="w-4 h-4 mx-auto mb-1" />
-                      <div className="font-bold text-xs">WhatsApp Pay</div>
-                      <div className="text-[9px] opacity-80">Direct Chat</div>
-                    </button>
-                  </div>
-
-                  {paymentMethod === 'UPI' && (
-                    <div className="p-3 bg-white border border-slate-200 rounded-xl flex items-center gap-3">
-                      <img src={upiQrUrl} alt="UPI QR Code" className="w-20 h-20 rounded-lg border border-slate-100 shadow-sm" />
-                      <div className="text-xs space-y-0.5">
-                        <span className="font-bold text-slate-900 block">Scan to Pay via Any UPI App</span>
-                        <p className="text-[11px] text-slate-500">Google Pay, PhonePe, Paytm, BHIM</p>
-                        <span className="text-xs font-mono font-bold text-emerald-700">UPI ID: {upiId}</span>
-                      </div>
+                  <div className="p-3 bg-white border border-slate-200 rounded-xl flex items-center gap-3">
+                    <DollarSign className="w-5 h-5 text-emerald-600" />
+                    <div className="text-xs">
+                      <span className="font-bold text-slate-900 block">Cash on Delivery</span>
+                      <p className="text-[11px] text-slate-500">Pay when your order arrives. We will confirm delivery details on WhatsApp.</p>
                     </div>
-                  )}
+                  </div>
                 </div>
 
                 {/* Final Cost Summary */}
@@ -625,7 +559,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <div className="flex justify-between text-slate-600">
                     <span>Delivery Courier Shipping:</span>
                     <span className={`font-semibold ${shippingFee === 0 ? 'text-emerald-700' : 'text-slate-900'}`}>
-                      {shippingFee === 0 ? 'FREE (Orders above ₹499)' : `₹${shippingFee}`}
+                      {shippingFee === 0 ? 'FREE (Orders above ₹999)' : `₹${shippingFee}`}
                     </span>
                   </div>
                   <div className="flex justify-between text-slate-900 font-extrabold text-sm pt-2 border-t border-slate-200">
@@ -633,6 +567,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <span className="text-emerald-700 text-base">₹{grandTotal}</span>
                   </div>
                 </div>
+
+                {submissionError && (
+                  <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+                    {submissionError}
+                  </div>
+                )}
 
                 {/* Submit Order Button */}
                 <button

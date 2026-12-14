@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase, fetchSiteSettings, fetchCategories, fetchProducts, checkSupabaseHealth, SupabaseStatus } from './lib/supabase';
+import { supabase, fetchSiteSettings, fetchCategories, fetchProducts, checkSupabaseHealth, isPrintHubAdmin, IS_SUPABASE_CONFIGURED, SupabaseStatus } from './lib/supabase';
 import { SiteSettings, Category, Product, UserProfile } from './types';
 import { DEFAULT_SITE_SETTINGS, DEFAULT_CATEGORIES, DEFAULT_PRODUCTS } from './lib/defaultData';
 
@@ -49,20 +49,10 @@ export function App() {
   const [canInstallPwa, setCanInstallPwa] = useState<boolean>(false);
   const [showPwaBanner, setShowPwaBanner] = useState<boolean>(false);
 
-  // Admin ID & Password session gate (configurable via VITE_ADMIN_ID / VITE_ADMIN_PASSWORD)
-  const ADMIN_ID = import.meta.env.VITE_ADMIN_ID || 'admin';
-  const ADMIN_EMAIL = 'admin@gmail.com';
-  const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'theone@2026';
   const [adminAuthed, setAdminAuthed] = useState<boolean>(false);
   const [adminIdInput, setAdminIdInput] = useState('');
   const [adminPassInput, setAdminPassInput] = useState('');
   const [adminLoginError, setAdminLoginError] = useState('');
-
-  const isAdminAccount = (email?: string | null, role?: unknown) =>
-    Boolean(
-      (email && email.trim().toLowerCase() === ADMIN_EMAIL) ||
-      role === 'admin'
-    );
 
   // Only show admin UI shortcuts when authenticated as Admin
   const isAdmin = adminAuthed;
@@ -98,42 +88,44 @@ export function App() {
   useEffect(() => {
     loadData();
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        const profile: UserProfile = {
-          id: session.user.id,
-          email: session.user.email,
-          name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0],
-          avatar_url: session.user.user_metadata?.avatar_url,
-          provider: session.user.app_metadata?.provider,
-        };
-        setUserProfile(profile);
-        if (isAdminAccount(session.user.email, session.user.app_metadata?.role || session.user.user_metadata?.role)) {
-          setAdminAuthed(true);
-          navigateToView('admin');
-        }
-      }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        setIsAuthModalOpen(false);
-        const profile: UserProfile = {
-          id: session.user.id,
-          email: session.user.email,
-          name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0],
-          avatar_url: session.user.user_metadata?.avatar_url,
-          provider: session.user.app_metadata?.provider,
-        };
-        setUserProfile(profile);
-        if (isAdminAccount(session.user.email, session.user.app_metadata?.role || session.user.user_metadata?.role)) {
-          setAdminAuthed(true);
-          navigateToView('admin');
-        }
-      } else {
+    const syncUserProfile = (session: Awaited<ReturnType<typeof supabase.auth.getSession>>['data']['session']) => {
+      if (!session?.user) {
         setUserProfile(null);
         setAdminAuthed(false);
-        setCurrentView('home');
+        return;
+      }
+
+      setIsAuthModalOpen(false);
+      setUserProfile({
+        id: session.user.id,
+        email: session.user.email,
+        name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email?.split('@')[0],
+        avatar_url: session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture,
+        provider: session.user.app_metadata?.provider,
+      });
+    };
+
+    const verifyAdminAccess = () => {
+      void isPrintHubAdmin().then((authorized) => {
+        setAdminAuthed(authorized);
+        if (authorized) navigateToView('admin');
+      }).catch((error: unknown) => {
+        setAdminAuthed(false);
+        console.error('Unable to verify admin access:', error);
+      });
+    };
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      syncUserProfile(session);
+      if (session?.user) verifyAdminAccess();
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      syncUserProfile(session);
+      if (session?.user) {
+        window.setTimeout(verifyAdminAccess, 0);
+      } else if (event === 'SIGNED_OUT') {
+        navigateToView('home');
       }
     });
 
@@ -189,26 +181,35 @@ export function App() {
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmedId = adminIdInput.trim().toLowerCase();
-    if ((trimmedId === ADMIN_ID.toLowerCase() || trimmedId === ADMIN_EMAIL) && adminPassInput === ADMIN_PASSWORD) {
-      setAdminAuthed(true);
-      setAdminLoginError('');
-      setAdminPassInput('');
+    if (!IS_SUPABASE_CONFIGURED) {
+      setAdminLoginError('Admin sign-in is unavailable until Supabase is configured.');
       return;
     }
-    if (trimmedId === ADMIN_EMAIL) {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: ADMIN_EMAIL,
+
+    setAdminLoginError('');
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: adminIdInput.trim().toLowerCase(),
         password: adminPassInput,
       });
-      if (!error && data.session?.user) {
-        setAdminAuthed(true);
-        setAdminLoginError('');
-        setAdminPassInput('');
+      if (error) {
+        setAdminLoginError('Invalid email or password.');
         return;
       }
+
+      if (await isPrintHubAdmin()) {
+        setAdminAuthed(true);
+        navigateToView('admin');
+      } else {
+        await supabase.auth.signOut();
+        setAdminLoginError('This account is not authorized to access the admin panel.');
+      }
+    } catch (error) {
+      await supabase.auth.signOut();
+      setAdminLoginError(error instanceof Error ? error.message : 'Unable to verify admin access.');
+    } finally {
+      setAdminPassInput('');
     }
-    setAdminLoginError('Invalid Admin ID or Password');
   };
 
   // Admin panel view: when admin logs in, render ONLY AdminPanel until Sign Out
@@ -244,13 +245,13 @@ export function App() {
 
             <form onSubmit={handleAdminLogin} className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Admin ID</label>
+                <label className="text-xs font-bold text-slate-700 block mb-1">Admin email</label>
                 <input
-                  type="text"
+                  type="email"
                   required
                   value={adminIdInput}
                   onChange={(e) => setAdminIdInput(e.target.value)}
-                  placeholder="admin@gmail.com or admin"
+                  placeholder="you@example.com"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
@@ -284,7 +285,7 @@ export function App() {
         categories={categories}
         products={products}
         dbStatus={dbStatus}
-        userProfile={userProfile || { id: 'admin', name: 'Admin', email: ADMIN_EMAIL }}
+        userProfile={userProfile || { id: 'admin', name: 'Admin' }}
         onBack={handleLogout}
         onLogout={handleLogout}
         onRefresh={loadData}
@@ -359,11 +360,6 @@ export function App() {
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
-        onAdminLogin={() => {
-          setAdminAuthed(true);
-          setUserProfile({ id: 'admin', name: 'Admin', email: ADMIN_EMAIL });
-          navigateToView('admin');
-        }}
       />
 
       {/* Supabase Database Health & Setup Modal */}

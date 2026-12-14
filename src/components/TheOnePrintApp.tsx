@@ -29,7 +29,13 @@ import {
   ShoppingCart,
 } from 'lucide-react';
 import { Product, Category, UserProfile, SiteSettings } from '../types';
-import { SupabaseStatus } from '../lib/supabase';
+import {
+  SupabaseStatus,
+  fetchCustomerOrders,
+  placePrintHubOrder,
+  PublicOrderTracking,
+  trackPrintHubOrder,
+} from '../lib/supabase';
 import { ThreeViewer } from './ThreeViewer';
 import { AI3DGeneratorModal } from './AI3DGeneratorModal';
 import { CheckoutModal } from './CheckoutModal';
@@ -51,8 +57,6 @@ import {
   toggleDynamicFavorite,
   loadBrowsingHistory,
   logBrowsingHistory,
-  loadDynamicOrders,
-  saveDynamicOrder,
   loadNotificationPrefs,
   saveNotificationPrefs,
   loadMakerStats,
@@ -101,7 +105,11 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   onOrderProduct,
 }) => {
   // Navigation Tabs: 'models' | 'shop' | 'me'
-  const [activeTab, setActiveTab] = useState<'models' | 'shop' | 'me'>('models');
+  const [activeTab, setActiveTab] = useState<'models' | 'shop' | 'me'>('shop');
+
+  useEffect(() => {
+    if (userProfile) setActiveTab('me');
+  }, [userProfile?.id]);
 
   // Sub-tabs in Models
   const [modelFilter, setModelFilter] = useState<string>(selectedCategory === 'all' ? 'foryou' : selectedCategory);
@@ -136,9 +144,46 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   // Interactive Modals & Checkout
   const [preview3DModel, setPreview3DModel] = useState<Product | null>(null);
   const [checkoutProduct, setCheckoutProduct] = useState<Product | null>(null);
-  const [dynamicOrders, setDynamicOrders] = useState<DynamicOrder[]>(() => loadDynamicOrders());
+  const [dynamicOrders, setDynamicOrders] = useState<DynamicOrder[]>([]);
   const [isOrdersModalOpen, setIsOrdersModalOpen] = useState<boolean>(false);
+  const [trackingCode, setTrackingCode] = useState('');
+  const [trackedOrder, setTrackedOrder] = useState<PublicOrderTracking | null>(null);
+  const [trackingError, setTrackingError] = useState('');
+  const [isTrackingOrder, setIsTrackingOrder] = useState(false);
   const [printSuccessToast, setPrintSuccessToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!userProfile) {
+      setDynamicOrders([]);
+      return;
+    }
+    let active = true;
+    fetchCustomerOrders()
+      .then((orders) => {
+        if (active) setDynamicOrders(orders);
+      })
+      .catch((error: unknown) => {
+        if (active) setPrintSuccessToast(error instanceof Error ? error.message : 'Could not load order history.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [userProfile?.id]);
+
+  useEffect(() => {
+    if (!userProfile || !isOrdersModalOpen) return;
+    let active = true;
+    fetchCustomerOrders()
+      .then((orders) => {
+        if (active) setDynamicOrders(orders);
+      })
+      .catch((error: unknown) => {
+        if (active) setPrintSuccessToast(error instanceof Error ? error.message : 'Could not load order history.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [userProfile?.id, isOrdersModalOpen]);
 
   // App Modals & Triggers
   const [isNotificationOpen, setIsNotificationOpen] = useState<boolean>(false);
@@ -210,9 +255,15 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   }, [activeTab, dynamicProducts.length]);
 
   const handleAddToCart = (item: Omit<CartItem, 'quantity'>) => {
+    const existing = cart.find((cartItem) => cartItem.id === item.id);
+    if ((existing && existing.quantity >= 20) || (!existing && cart.length >= 20)) {
+      setPrintSuccessToast('An order can contain up to 20 units of each item and 20 different products.');
+      setTimeout(() => setPrintSuccessToast(null), 3000);
+      return;
+    }
+
     setCart((prev) => {
-      const existing = prev.find((c) => c.id === item.id);
-      if (existing) {
+      if (prev.some((cartItem) => cartItem.id === item.id)) {
         return prev.map((c) => (c.id === item.id ? { ...c, quantity: c.quantity + 1 } : c));
       }
       return [...prev, { ...item, quantity: 1 }];
@@ -224,7 +275,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   const handleUpdateCartQty = (id: string, delta: number) => {
     setCart((prev) =>
       prev
-        .map((c) => (c.id === id ? { ...c, quantity: c.quantity + delta } : c))
+        .map((c) => (c.id === id ? { ...c, quantity: Math.min(20, c.quantity + delta) } : c))
         .filter((c) => c.quantity > 0)
     );
   };
@@ -233,63 +284,56 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
     setCart((prev) => prev.filter((c) => c.id !== id));
   };
 
-  const handleCheckoutCart = (details: {
+  const handleCheckoutCart = async (details: {
     fullName: string;
     phone: string;
     address: string;
     city: string;
     state: string;
     pincode: string;
-    paymentMethod: 'UPI' | 'COD';
-    useRewards: boolean;
-    discountInr: number;
-    pointsUsed: number;
   }) => {
-    let latestOrders = dynamicOrders;
-    cart.forEach((item, idx) => {
-      const newOrder: DynamicOrder = {
-        id: `TOPH-${Date.now()}-${idx}`,
-        productId: item.id,
-        productName: item.name,
-        productImage: item.image_url,
-        quantity: item.quantity,
-        material: item.variant,
-        colorName: item.variant.split('•')[0].trim(),
-        colorHex: '#10B981',
-        infill: 20,
-        pricePerUnit: item.price_inr,
-        totalPrice: item.price_inr * item.quantity - (idx === 0 ? details.discountInr : 0),
-        shippingAddress: {
-          fullName: details.fullName,
-          phone: details.phone,
-          address: details.address,
-          city: details.city,
-          state: details.state,
-          pincode: details.pincode,
-        },
-        paymentMethod: details.paymentMethod,
-        paymentStatus: details.paymentMethod === 'UPI' ? 'Paid' : 'Cash on Delivery',
-        orderStatus: 'Order Placed',
-        createdAt: 'Just now',
-        trackingNumber: `IND-3D-${String(Date.now()).slice(-6)}`,
-      };
-      latestOrders = saveDynamicOrder(newOrder);
+    const order = await placePrintHubOrder(cart.map((item) => ({
+      productId: item.id,
+      quantity: item.quantity,
+      material: 'PLA+ Premium',
+      colorName: item.variant.slice(0, 40),
+      colorHex: '#10B981',
+      infill: 20,
+    })), {
+      fullName: details.fullName,
+      phone: details.phone,
+      address: details.address,
+      city: details.city,
+      state: details.state,
+      pincode: details.pincode,
     });
-    setDynamicOrders(latestOrders);
-    if (details.pointsUsed > 0) {
-      setMakerStats((prev) => ({
-        ...prev,
-        points: Math.max(0, prev.points - details.pointsUsed),
-      }));
-    }
+    setDynamicOrders((previous) => [order, ...previous.filter((item) => item.id !== order.id)]);
+    setTrackingCode(order.trackingNumber || '');
     setCart([]);
     setIsCartOpen(false);
     setIsOrdersModalOpen(true);
-    try {
-      confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
-    } catch { }
-    setPrintSuccessToast('🎉 Order placed! Track your shipment in My Orders.');
+    confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+    setPrintSuccessToast(`Order placed. Tracking code: ${order.trackingNumber}`);
     setTimeout(() => setPrintSuccessToast(null), 5000);
+  };
+
+  const handleTrackOrder = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setTrackingError('');
+    setTrackedOrder(null);
+    setIsTrackingOrder(true);
+    try {
+      const result = await trackPrintHubOrder(trackingCode);
+      if (!result) {
+        setTrackingError('No order was found for that tracking code.');
+      } else {
+        setTrackedOrder(result);
+      }
+    } catch (error) {
+      setTrackingError(error instanceof Error ? error.message : 'Order tracking failed.');
+    } finally {
+      setIsTrackingOrder(false);
+    }
   };
 
   const handleBoostModel = (productId: string) => {
@@ -665,7 +709,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                         <span className="text-[10px] text-slate-500">Orders ₹999+</span>
                       </div>
                       <div className="p-2.5 bg-white/90 rounded-2xl border border-slate-200/80 shadow-2xs">
-                        <span className="font-black text-xs text-emerald-700 block">UPI & COD</span>
+                        <span className="font-black text-xs text-emerald-700 block">Cash on Delivery</span>
                         <span className="text-[10px] text-slate-500">Easy Checkout</span>
                       </div>
                     </div>
@@ -889,7 +933,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                       3D Printers, Filaments, Plates & Custom Prints
                     </h2>
                     <p className="text-xs text-emerald-50">
-                      Free delivery above ₹999 • Redeem your {makerStats.points} Creator Points in cart
+                      Free delivery on orders above ₹999
                     </p>
                   </div>
                   <button
@@ -973,9 +1017,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                       description: item.description,
                       category: item.category,
                       price_inr: item.price_inr,
-                      mrp_inr: item.mrp_inr,
-                      rating: item.rating,
-                      deliveryEta: item.deliveryEta,
                       variant: item.variant,
                       image_url: item.image_url,
                       rawProduct: null as Product | null,
@@ -986,9 +1027,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                       description: p.description,
                       category: 'prints' as const,
                       price_inr: p.price_inr,
-                      mrp_inr: Math.round(p.price_inr * 1.25),
-                      rating: 4.9,
-                      deliveryEta: '2–3 Days',
                       variant: p.filament_type,
                       image_url: p.image_url,
                       rawProduct: p,
@@ -1009,7 +1047,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                           : 0
                     )
                     .map((item) => {
-                      const discountPct = Math.round(((item.mrp_inr - item.price_inr) / item.mrp_inr) * 100);
                       return (
                         <div
                           key={item.id}
@@ -1025,26 +1062,20 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                                   (e.currentTarget as HTMLImageElement).src = getPollinationsModelRenderUrl(item.name);
                                 }}
                               />
-                              <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold">
-                                {discountPct}% OFF
-                              </span>
-                              <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-white/95 text-slate-800 text-[10px] font-bold shadow-xs">
-                                ★ {item.rating}
+                              <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-white/95 text-slate-800 text-[10px] font-bold shadow-xs">
+                                Cash on Delivery
                               </span>
                             </div>
                             <div className="p-3.5 space-y-1.5">
                               <div className="flex items-center justify-between text-[10px] text-slate-500 font-semibold">
                                 <span className="uppercase text-emerald-700">{item.category}</span>
-                                <span>Arrives {item.deliveryEta}</span>
+                                <span>Delivery timing confirmed after order</span>
                               </div>
                               <h4 className="font-bold text-sm text-slate-900 line-clamp-1">{item.name}</h4>
                               <p className="text-xs text-slate-500 line-clamp-2">{item.description}</p>
                               <div className="flex items-baseline gap-2 pt-1">
                                 <span className="text-base font-black text-slate-900">
                                   ₹{item.price_inr.toLocaleString('en-IN')}
-                                </span>
-                                <span className="text-xs text-slate-400 line-through">
-                                  ₹{item.mrp_inr.toLocaleString('en-IN')}
                                 </span>
                               </div>
                             </div>
@@ -1891,9 +1922,11 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
       <CheckoutModal
         product={checkoutProduct}
         onClose={() => setCheckoutProduct(null)}
+        whatsappNumber={settings.whatsapp}
         onOrderSuccess={(order) => {
-          setDynamicOrders(loadDynamicOrders());
-          setPrintSuccessToast(`🛍️ Order Placed! Tracking ID: #${order.id.slice(-6).toUpperCase()}`);
+          setDynamicOrders((previous) => [order, ...previous.filter((item) => item.id !== order.id)]);
+          setTrackingCode(order.trackingNumber || '');
+          setPrintSuccessToast(`Order placed #${order.orderNumber}.`);
           setTimeout(() => setPrintSuccessToast(null), 6000);
         }}
       />
@@ -1909,7 +1942,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 </div>
                 <div>
                   <h3 className="font-extrabold text-lg text-slate-900">My Orders & Shipments</h3>
-                  <p className="text-xs text-slate-500 font-medium">Real-time dynamic order fulfillment & dispatch tracking</p>
+                  <p className="text-xs text-slate-500 font-medium">View your purchases or track a guest order</p>
                 </div>
               </div>
               <button
@@ -1919,6 +1952,64 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            <form onSubmit={handleTrackOrder} className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+              <label htmlFor="order-tracking-code" className="text-xs font-bold text-slate-700">
+                Track with your order tracking code
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="order-tracking-code"
+                  required
+                  value={trackingCode}
+                  onChange={(event) => setTrackingCode(event.target.value)}
+                  placeholder="TRK-..."
+                  className="min-w-0 flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs uppercase"
+                />
+                <button
+                  type="submit"
+                  disabled={isTrackingOrder}
+                  className="px-4 py-2 bg-slate-900 hover:bg-black disabled:opacity-60 text-white rounded-xl text-xs font-bold"
+                >
+                  {isTrackingOrder ? 'Checking…' : 'Track'}
+                </button>
+              </div>
+            </form>
+
+            {trackingError && (
+              <p role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+                {trackingError}
+              </p>
+            )}
+
+            {trackedOrder && (
+              <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50 space-y-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-bold text-sm text-slate-900">Order {trackedOrder.orderNumber}</p>
+                    <p className="text-[11px] text-slate-600">{trackedOrder.createdAt}</p>
+                  </div>
+                  <span className="px-2 py-1 bg-white rounded-full text-[10px] font-bold text-emerald-800">
+                    {trackedOrder.orderStatus}
+                  </span>
+                </div>
+                <div className="text-xs text-slate-700">
+                  {trackedOrder.items.map((item) => `${item.productName} × ${item.quantity}`).join(', ')}
+                </div>
+                <div className="flex justify-between text-xs font-bold text-slate-800 border-t border-emerald-200 pt-2">
+                  <span>Cash on Delivery</span>
+                  <span>₹{trackedOrder.totalPrice.toLocaleString('en-IN')}</span>
+                </div>
+                <a
+                  href={`https://wa.me/${settings.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi, please help me with order ${trackedOrder.orderNumber} (${trackedOrder.trackingNumber}).`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block text-center px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold"
+                >
+                  Ask for an update on WhatsApp
+                </a>
+              </div>
+            )}
 
             {dynamicOrders.length === 0 ? (
               <div className="py-12 text-center space-y-3">
@@ -2017,7 +2108,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
         open={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cart={cart}
-        makerPoints={makerStats.points}
         onUpdateQty={handleUpdateCartQty}
         onRemoveItem={handleRemoveCartItem}
         onCheckoutCart={handleCheckoutCart}

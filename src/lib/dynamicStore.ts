@@ -143,6 +143,8 @@ export interface PrintHistoryItem {
 
 export interface DynamicOrder {
   id: string;
+  orderNumber?: string;
+  items?: OrderLineItem[];
   productId: string;
   productName: string;
   productImage: string;
@@ -164,9 +166,22 @@ export interface DynamicOrder {
   };
   paymentMethod: 'COD' | 'UPI' | 'WhatsApp';
   paymentStatus: 'Pending' | 'Paid' | 'Cash on Delivery';
-  orderStatus: 'Order Placed' | 'In 3D Print Queue' | 'Printing' | 'Quality Check' | 'Dispatched' | 'Delivered';
+  orderStatus: 'Order Placed' | 'In 3D Print Queue' | 'Printing' | 'Quality Check' | 'Dispatched' | 'Delivered' | 'Cancelled';
   createdAt: string;
   trackingNumber?: string;
+}
+
+export interface OrderLineItem {
+  productId: string;
+  productName: string;
+  productImage: string;
+  quantity: number;
+  material: string;
+  colorName: string;
+  colorHex: string;
+  infill: number;
+  customNotes?: string;
+  pricePerUnit: number;
 }
 
 // ============================================================================
