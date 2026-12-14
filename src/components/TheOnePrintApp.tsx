@@ -511,7 +511,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 <button
                   onClick={() => setActiveTab('me')}
                   className="flex items-center gap-2 px-2.5 py-1.5 bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200 rounded-xl text-xs transition cursor-pointer"
-                  title={`Signed in as ${userProfile.email || userProfile.name} (ID: ${userProfile.id})`}
+                  title={`Signed in as ${resolvedFullName || userProfile.email}`}
                 >
                   {userProfile.avatar_url ? (
                     <img
@@ -524,9 +524,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                   )}
                   <span className="font-bold text-slate-800 max-w-[90px] sm:max-w-[140px] truncate text-left">
                     <span className="block truncate">{resolvedFullName || userProfile.email}</span>
-                    <span className="hidden sm:block text-[9px] font-mono font-normal text-emerald-700">
-                      ID: {userProfile.id.slice(0, 8)}…
-                    </span>
                   </span>
                 </button>
               ) : (
@@ -632,9 +629,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                     ({userProfile.email})
                   </span>
                 )}
-                <span className="px-2 py-0.5 rounded-md bg-white border border-emerald-200 font-mono text-[11px] text-emerald-800">
-                  ID: {userProfile.id}
-                </span>
                 <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold uppercase">
                   {isAdmin || userProfile.role === 'admin' ? 'ADMIN' : 'CUSTOMER'}
                 </span>
@@ -1242,11 +1236,6 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                       <p className="text-xs text-slate-500">
                         {userProfile?.email ? userProfile.email : 'Tap to sync prints, quotes & favorites'}
                       </p>
-                      {userProfile?.id && (
-                        <p className="text-[11px] font-mono text-emerald-700 mt-1 bg-emerald-50 inline-block px-2 py-0.5 rounded-md border border-emerald-100 break-all">
-                          User ID: {userProfile.id}
-                        </p>
-                      )}
                     </div>
                   </div>
                   {!userProfile ? (
