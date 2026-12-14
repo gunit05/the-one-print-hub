@@ -43,6 +43,7 @@ export function App() {
 
   // User Profile from Supabase OAuth
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [authCallbackError, setAuthCallbackError] = useState<string | null>(null);
 
   // PWA Install State
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -110,10 +111,44 @@ export function App() {
       });
     };
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      syncUserProfile(session);
-      if (session?.user) verifyAdminAccess();
-    });
+    const initAuth = async () => {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const oauthError =
+        searchParams.get('error_description') ||
+        hashParams.get('error_description') ||
+        searchParams.get('error') ||
+        hashParams.get('error');
+
+      if (oauthError) {
+        setAuthCallbackError(oauthError);
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        syncUserProfile(session);
+        verifyAdminAccess();
+        if (searchParams.has('code') || hashParams.has('access_token')) {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+        return;
+      }
+
+      const authCode = searchParams.get('code');
+      if (authCode) {
+        const { data, error } = await supabase.auth.exchangeCodeForSession(authCode);
+        if (error) {
+          setAuthCallbackError(error.message);
+        } else if (data.session?.user) {
+          syncUserProfile(data.session);
+          verifyAdminAccess();
+        }
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    };
+
+    void initAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       syncUserProfile(session);
@@ -290,6 +325,17 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#F4F5F7] text-slate-900 font-sans">
+      {authCallbackError && (
+        <div className="bg-red-600 text-white px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-3">
+          <span>Sign-in error: {authCallbackError}</span>
+          <button
+            onClick={() => setAuthCallbackError(null)}
+            className="px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 text-white cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       {/* Main The One Print Hub Interface */}
       <TheOnePrintApp
         settings={settings}
