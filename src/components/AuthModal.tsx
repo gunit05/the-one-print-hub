@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { supabase, IS_SUPABASE_CONFIGURED } from '../lib/supabase';
+import { supabase, IS_SUPABASE_CONFIGURED, toUserProfile } from '../lib/supabase';
+import { UserProfile } from '../types';
 import { X, Mail, Lock, User, CheckCircle2, AlertCircle, ArrowRight, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,9 +9,10 @@ import { Label } from '@/components/ui/label';
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSignIn: (profile: UserProfile) => void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSignIn }) => {
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -60,10 +62,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
       if (authMode === 'login') {
         const cleanEmail = email.trim().toLowerCase();
-        const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
         if (error) {
           setMessage({ type: 'error', text: error.message });
         } else {
+          if (!data.user) throw new Error('Sign-in succeeded but no user profile was returned.');
+          onSignIn(toUserProfile(data.user));
           onClose();
         }
       } else {
@@ -79,6 +83,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
         if (error) {
           setMessage({ type: 'error', text: error.message });
         } else if (data.session) {
+          onSignIn(toUserProfile(data.session.user));
           onClose();
         } else {
           setMessage({

@@ -494,7 +494,10 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                     <User className="w-4 h-4 text-emerald-600" />
                   )}
                   <span className="font-bold text-slate-800 max-w-[140px] truncate">
-                    {userProfile.email || userProfile.name}
+                    <span className="block truncate">{userProfile.email || userProfile.name}</span>
+                    <span className="block text-[9px] font-mono font-normal text-slate-500">
+                      ID: {userProfile.id.slice(0, 8)}…
+                    </span>
                   </span>
                 </button>
               ) : (

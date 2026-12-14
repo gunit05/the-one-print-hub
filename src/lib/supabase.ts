@@ -1,5 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
-import { SiteSettings, Category, Product, InquiryFormData, AdminInquiry, InquiryStatus } from '../types';
+import { createClient, User } from '@supabase/supabase-js';
+import { SiteSettings, Category, Product, InquiryFormData, AdminInquiry, InquiryStatus, UserProfile } from '../types';
 import { DEFAULT_SITE_SETTINGS, DEFAULT_CATEGORIES } from './defaultData';
 import { DynamicOrder, OrderLineItem } from './dynamicStore';
 
@@ -16,6 +16,16 @@ export interface SupabaseStatus {
   connected: boolean;
   hasTables: boolean;
   message: string;
+}
+
+export function toUserProfile(user: User): UserProfile {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0],
+    avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture,
+    provider: user.app_metadata?.provider,
+  };
 }
 
 export async function isPrintHubAdmin(): Promise<boolean> {

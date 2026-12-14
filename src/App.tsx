@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase, fetchSiteSettings, fetchCategories, fetchProducts, checkSupabaseHealth, isPrintHubAdmin, IS_SUPABASE_CONFIGURED, SupabaseStatus } from './lib/supabase';
+import { supabase, fetchSiteSettings, fetchCategories, fetchProducts, checkSupabaseHealth, isPrintHubAdmin, IS_SUPABASE_CONFIGURED, SupabaseStatus, toUserProfile } from './lib/supabase';
 import { SiteSettings, Category, Product, UserProfile } from './types';
 import { DEFAULT_SITE_SETTINGS, DEFAULT_CATEGORIES, DEFAULT_PRODUCTS } from './lib/defaultData';
 
@@ -96,13 +96,7 @@ export function App() {
       }
 
       setIsAuthModalOpen(false);
-      setUserProfile({
-        id: session.user.id,
-        email: session.user.email,
-        name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email?.split('@')[0],
-        avatar_url: session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture,
-        provider: session.user.app_metadata?.provider,
-      });
+      setUserProfile(toUserProfile(session.user));
     };
 
     const verifyAdminAccess = () => {
@@ -360,6 +354,7 @@ export function App() {
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
+        onSignIn={(profile) => setUserProfile(profile)}
       />
 
       {/* Supabase Database Health & Setup Modal */}

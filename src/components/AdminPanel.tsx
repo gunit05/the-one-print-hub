@@ -5,7 +5,7 @@ import { fetchCustomerOrders, SupabaseStatus, supabase, updatePrintHubOrderStatu
 import {
   ArrowLeft, Package, Tag, Settings, Activity, LogOut,
   Plus, Pencil, Trash2, Save, X, RefreshCw, Database,
-  Image, ChevronDown
+  Image, ChevronDown, Copy
 } from 'lucide-react';
 
 interface AdminPanelProps {
@@ -56,6 +56,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const showFeedback = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
     setTimeout(() => setFeedback(null), 4000);
+  };
+
+  const handleCopyUserId = async () => {
+    try {
+      await navigator.clipboard.writeText(userProfile.id);
+      showFeedback('success', 'User ID copied.');
+    } catch {
+      showFeedback('error', 'Could not copy the ID. Open My Account to view it.');
+    }
   };
 
   useEffect(() => {
@@ -384,9 +393,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 {(userProfile.name?.[0] || 'A').toUpperCase()}
               </div>
             )}
-            <span style={{ fontSize: '0.8rem', color: '#d1d1db' }}>
-              {userProfile.name?.split(' ')[0]}
-            </span>
+            <div style={{ display: 'grid', gap: '2px' }}>
+              <span style={{ fontSize: '0.8rem', color: '#d1d1db' }}>
+                {userProfile.name?.split(' ')[0] || userProfile.email}
+              </span>
+              <button
+                type="button"
+                onClick={() => { void handleCopyUserId(); }}
+                title={`Copy full user ID: ${userProfile.id}`}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '4px',
+                  padding: 0, border: 0, background: 'transparent',
+                  color: '#9e9ea8', fontSize: '0.62rem', fontFamily: 'var(--font-mono)',
+                  cursor: 'pointer', textAlign: 'left'
+                }}
+              >
+                ID {userProfile.id.slice(0, 8)}… <Copy style={{ width: '10px', height: '10px' }} />
+              </button>
+            </div>
           </div>
 
           <button
