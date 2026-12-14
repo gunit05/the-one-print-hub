@@ -41,6 +41,23 @@ export async function isPrintHubAdmin(): Promise<boolean> {
   return data === true;
 }
 
+export async function fetchCurrentUserRecord(
+  userId: string
+): Promise<{ full_name?: string; avatar_url?: string; role?: 'customer' | 'admin' } | null> {
+  if (!IS_SUPABASE_CONFIGURED || !userId) return null;
+  const { data, error } = await supabase
+    .from('users')
+    .select('full_name, avatar_url, role')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return {
+    full_name: data.full_name || undefined,
+    avatar_url: data.avatar_url || undefined,
+    role: data.role === 'admin' ? 'admin' : 'customer',
+  };
+}
+
 export interface NewOrderItem {
   productId: string;
   quantity: number;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase, fetchSiteSettings, fetchCategories, fetchProducts, checkSupabaseHealth, isPrintHubAdmin, IS_SUPABASE_CONFIGURED, SupabaseStatus, toUserProfile } from './lib/supabase';
+import { supabase, fetchSiteSettings, fetchCategories, fetchProducts, checkSupabaseHealth, isPrintHubAdmin, fetchCurrentUserRecord, IS_SUPABASE_CONFIGURED, SupabaseStatus, toUserProfile } from './lib/supabase';
 import { SiteSettings, Category, Product, UserProfile } from './types';
 import { DEFAULT_SITE_SETTINGS, DEFAULT_CATEGORIES, DEFAULT_PRODUCTS } from './lib/defaultData';
 
@@ -97,7 +97,22 @@ export function App() {
       }
 
       setIsAuthModalOpen(false);
-      setUserProfile(toUserProfile(session.user));
+      const baseProfile = toUserProfile(session.user);
+      setUserProfile(baseProfile);
+
+      void fetchCurrentUserRecord(session.user.id).then((record) => {
+        if (!record) return;
+        setUserProfile((prev) =>
+          prev && prev.id === session.user.id
+            ? {
+                ...prev,
+                name: record.full_name || prev.name,
+                avatar_url: record.avatar_url || prev.avatar_url,
+                role: record.role || prev.role,
+              }
+            : prev
+        );
+      });
     };
 
     const verifyAdminAccess = () => {

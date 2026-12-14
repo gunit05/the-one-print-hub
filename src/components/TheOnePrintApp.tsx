@@ -1508,9 +1508,16 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                   onClick={onLogout}
                   className="w-full py-3 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-2xl text-xs font-bold transition cursor-pointer"
                 >
-                  Sign Out ({userProfile.email})
+                  Sign Out ({userProfile.name || userProfile.email})
                 </button>
               )}
+
+              {/* App Version Badge */}
+              <div className="text-center pt-1 pb-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-500">
+                  The One Print Hub • v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.0'}
+                </span>
+              </div>
 
               {/* PWA Install Button */}
               {canInstallPwa && (
