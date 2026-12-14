@@ -32,6 +32,7 @@ import { Product, Category, UserProfile, SiteSettings } from '../types';
 import {
   SupabaseStatus,
   fetchCustomerOrders,
+  fetchCurrentUserRecord,
   placePrintHubOrder,
   PublicOrderTracking,
   trackPrintHubOrder,
@@ -110,6 +111,34 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
   useEffect(() => {
     if (userProfile) setActiveTab('me');
   }, [userProfile?.id]);
+
+  const [backendProfile, setBackendProfile] = useState<{
+    full_name?: string;
+    avatar_url?: string;
+    role?: 'customer' | 'admin';
+  } | null>(null);
+
+  useEffect(() => {
+    if (!userProfile?.id) {
+      setBackendProfile(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchCurrentUserRecord(userProfile.id).then((record) => {
+      if (!cancelled && record) {
+        setBackendProfile(record);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userProfile?.id, activeTab]);
+
+  const resolvedFullName =
+    backendProfile?.full_name ||
+    userProfile?.name ||
+    userProfile?.email?.split('@')[0] ||
+    '';
 
   // Sub-tabs in Models
   const [modelFilter, setModelFilter] = useState<string>(selectedCategory === 'all' ? 'foryou' : selectedCategory);
@@ -494,7 +523,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                     <User className="w-4 h-4 text-emerald-600" />
                   )}
                   <span className="font-bold text-slate-800 max-w-[90px] sm:max-w-[140px] truncate text-left">
-                    <span className="block truncate">{userProfile.name || userProfile.email}</span>
+                    <span className="block truncate">{resolvedFullName || userProfile.email}</span>
                     <span className="hidden sm:block text-[9px] font-mono font-normal text-emerald-700">
                       ID: {userProfile.id.slice(0, 8)}…
                     </span>
@@ -596,7 +625,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
                 <span className="font-bold text-slate-900 truncate">
-                  {userProfile.name || userProfile.email}
+                  {resolvedFullName || userProfile.email}
                 </span>
                 {userProfile.email && (
                   <span className="hidden sm:inline text-slate-600 truncate">
@@ -1192,7 +1221,7 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                     </div>
                     <div>
                       <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-1.5 flex-wrap">
-                        {userProfile ? userProfile.name || userProfile.email : 'Sign In / Sign Up'}
+                        {userProfile ? resolvedFullName || userProfile.email : 'Sign In / Sign Up'}
                         {userProfile?.provider && (
                           <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">
                             {userProfile.provider}
@@ -1201,12 +1230,12 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                         {userProfile && (
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
-                              isAdmin || userProfile.role === 'admin'
+                              isAdmin || backendProfile?.role === 'admin' || userProfile.role === 'admin'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : 'bg-indigo-50 text-indigo-700'
                             }`}
                           >
-                            {isAdmin || userProfile.role === 'admin' ? 'ADMIN' : 'CUSTOMER'}
+                            {isAdmin || backendProfile?.role === 'admin' || userProfile.role === 'admin' ? 'ADMIN' : 'CUSTOMER'}
                           </span>
                         )}
                       </h3>
@@ -1233,7 +1262,11 @@ export const TheOnePrintApp: React.FC<TheOnePrintAppProps> = ({
                 </div>
 
                 {userProfile && (
-                  <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
+                  <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                    <div className="bg-slate-50 rounded-xl p-2">
+                      <p className="text-[10px] text-slate-500 font-medium">Full Name</p>
+                      <p className="text-xs font-extrabold text-slate-900 truncate">{resolvedFullName}</p>
+                    </div>
                     <div className="bg-slate-50 rounded-xl p-2">
                       <p className="text-[10px] text-slate-500 font-medium">Account Status</p>
                       <p className="text-xs font-extrabold text-emerald-700">Verified</p>
